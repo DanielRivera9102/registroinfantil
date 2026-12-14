@@ -9,9 +9,17 @@ import { FormsModule } from '@angular/forms';
 import { computed } from '@angular/core';
 import { AuthService } from '../../../services/accounts/auth';
 import { Rol } from '../../../models/usuario';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatButtonModule } from '@angular/material/button';
+import { MatTableModule } from '@angular/material/table';
+import { MatDividerModule } from '@angular/material/divider';
 
 @Component({
-  imports: [FormsModule],
+  imports: [FormsModule,MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule,
+  MatTableModule, MatDividerModule],
   selector: 'app-personasalud',
   styleUrl: './personasalud.css',
   templateUrl: './personasalud.html',
@@ -28,6 +36,7 @@ export class PersonasaludComponent {
   nombre = '';
   profesion = '';
   localidad = 0;
+  displayedColumns: string[] = ['id', 'nombre', 'profesion', 'localidad_nombre'];
 
     esSupervisor = computed(
     () => this.auth.perfil()?.rol === Rol.SUPERVISOR

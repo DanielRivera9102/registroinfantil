@@ -11,9 +11,19 @@ import { TipovacunaModel } from '../../../models/tipovacuna';
 import { computed } from '@angular/core';
 import { Rol } from '../../../models/usuario';
 import { AuthService } from '../../../services/accounts/auth';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatCardModule } from '@angular/material/card';
+import { MatTableModule } from '@angular/material/table';
+import { MatDivider } from '@angular/material/divider';
 
 @Component({
-  imports : [FormsModule],
+  imports : [FormsModule, MatInputModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatCheckboxModule,
+    MatCardModule, MatTableModule, MatDivider
+  ],
   selector: 'app-vacunas',
   styleUrl: './vacunas.component.css',
   templateUrl: './vacunas.component.html',
@@ -31,6 +41,7 @@ export class VacunasComponent {
   idSeleccionado: number | null = null;
   nino = 0;
   tipo_vacuna = 0;
+  displayedColumns: string[] = ['id','nino_nombre','vacuna_nombre','fecha_aplicacion','personal_nombre'];
 
     esSupervisor = computed(
     () => this.auth.perfil()?.rol === Rol.SUPERVISOR

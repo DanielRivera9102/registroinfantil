@@ -6,14 +6,21 @@ import { UsuarioCreate, UsuarioModel } from '../../../models/usuario';
 import { PersonalsaludService } from '../../../services/vacunacion/personalsalud';
 import { MadreService } from '../../../services/vacunacion/madre';
 import { Rol } from '../../../models/usuario';
-import { Observable } from 'rxjs';
 import { MadreModel } from '../../../models/madre';
 import { PersonalsaludModel } from '../../../models/personalsalud';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatCardModule } from '@angular/material/card';
+import { MatTableModule } from '@angular/material/table';
 
 @Component({
   standalone : true,
-  imports: [FormsModule, MatCheckboxModule],
+  imports: [FormsModule, MatCheckboxModule, MatSelectModule, MatTableModule,
+    MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule
+  ],
   selector: 'app-usuario',
   styleUrl: './usuario.css',
   templateUrl: './usuario.html',
@@ -35,6 +42,8 @@ export class UsuarioComponent {
   is_active = true 
   rol : Rol = Rol.FAMILIAR
   password = ""
+  usuarioSeleccionado = signal<UsuarioModel | null> (null);
+  displayedColumns: string[] = ['id', 'usuario', 'rol', 'nombre del personal', 'nombre de la madre', 'usuario activo', 'fecha de creacion'];
 
   cambiarVista(nuevaVista: 'listar' | 'crear' | 'actualizar' | 'eliminar') {
     this.error.set(null); 
@@ -78,6 +87,27 @@ export class UsuarioComponent {
     })
   }
 
+  cargarUsuario() {
+    if (!this.idSeleccionado) return;
+
+    this.UsuarioService.get(this.idSeleccionado).subscribe({
+      next: (user) => {
+        this.usuarioSeleccionado.set(user);
+
+        this.username = user.username;
+        this.password = '';
+        this.rol = user.rol;
+        this.madre = user.madre;
+        this.personal = user.personal;
+        this.is_active = user.is_active;
+      },
+      error: (err) => {
+        console.error(err);
+        this.error.set(JSON.stringify(err.error));
+      }
+    });
+  }
+
   crearUsuario(){
       const payload : UsuarioCreate = {
         username : this.username,
@@ -103,22 +133,27 @@ export class UsuarioComponent {
     if(!this.idSeleccionado) return;
       const payload : Partial<UsuarioCreate> = {
       }
-    if(this.username?.trim()){
+    this.cargarUsuario()
+    if(!this.usuarioSeleccionado())return
+    let user = this.usuarioSeleccionado()
+    if(this.username?.trim() && this.username.trim() !== user?.username){
       payload.username = this.username.trim()
     } 
     if(this.password?.trim()){
       payload.password = this.password.trim()
     } 
-    if(this.madre && this.personal === null){
+    if(this.rol === Rol.FAMILIAR && this.madre !== user?.madre){
       payload.madre = this.madre
+      payload.personal = null
     } 
-    if(this.personal && this.madre === null){
+    if((this.rol === Rol.PERSONAL_SALUD || this.rol === Rol.SUPERVISOR) && this.personal !== user?.personal){
       payload.personal = this.personal
+      payload.madre = null
     } 
-    if(this.is_active !== undefined){
+    if(this.is_active !== user?.is_active){
       payload.is_active = this.is_active
     }
-    if(this.rol !== undefined){
+    if(this.rol !== user?.rol){
       payload.rol = this.rol
     }
 
@@ -147,8 +182,8 @@ export class UsuarioComponent {
     this.username = '';
     this.password = '';
     this.is_active = true;
-    this.madre = 0;
-    this.personal = 0
+    this.madre = null;
+    this.personal = null
     this.rol = Rol.FAMILIAR
   }
 }

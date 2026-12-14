@@ -11,10 +11,19 @@ import { LocalidadModel } from '../../../models/localidad';
 import { computed } from '@angular/core';
 import { Rol } from '../../../models/usuario';
 import { AuthService } from '../../../services/accounts/auth';
-
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatCardModule } from '@angular/material/card';
+import { MatTableModule } from '@angular/material/table';
+import { MatDivider } from '@angular/material/divider';
 
 @Component({
-  imports: [FormsModule],
+  imports: [FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule,
+    MatCheckboxModule, MatCardModule, MatTableModule, MatDivider
+  ],
   selector: 'app-nino',
   styleUrl: './nino.css',
   templateUrl: './nino.html',
@@ -38,6 +47,8 @@ export class NinoComponent {
   localidad = 0;
   madre = 0;
   esquema_completo = false
+  displayedColumns: string[] = ['id','nombre','apellido','cui','sexo','fecha de nacimiento','localidad','madre',
+  'esquema al dia', 'vacunas pendientes'];
 
   esSupervisor = computed(
     () => this.auth.perfil()?.rol === Rol.SUPERVISOR

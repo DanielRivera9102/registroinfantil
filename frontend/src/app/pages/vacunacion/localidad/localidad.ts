@@ -7,9 +7,18 @@ import { FormsModule } from '@angular/forms';
 import { computed } from '@angular/core';
 import { AuthService } from '../../../services/accounts/auth';
 import { Rol } from '../../../models/usuario';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInput, MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatCardModule } from '@angular/material/card';
+import { MatTableModule } from '@angular/material/table';
+import { MatDividerModule } from '@angular/material/divider';
 
 @Component({
-  imports: [FormsModule],
+  imports: [FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, 
+    MatButtonModule,MatCheckboxModule,MatCardModule,MatTableModule, MatDividerModule],
   selector: 'app-localidad',
   styleUrl: './localidad.css',
   templateUrl: './localidad.html',
@@ -24,6 +33,7 @@ export class LocalidadComponent {
   nombre = '';
   municipio = '';
   departamento = '';
+  displayedColumns: string[] = ['id', 'nombre', 'municipio', 'departamento'];
 
     esSupervisor = computed(
     () => this.auth.perfil()?.rol === Rol.SUPERVISOR

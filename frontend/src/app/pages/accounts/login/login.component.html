@@ -18,8 +18,35 @@
     Iniciar sesión
   </button>
 
-  @if (mensajeError()) {
-    <p>{{ mensajeError() }}</p>
-  }
 
 </form>
+
+  @if (mensajeError()) {
+    <mat-card class="error-card">
+      <mat-card-content>{{ mensajeError() }}</mat-card-content>
+    </mat-card>
+  }
+
+<mat-card class="form-card">
+    <mat-card-title>
+      Inicio de sesion
+    </mat-card-title>
+    <mat-card-content>
+    <form class="form-grid" (ngSubmit)="iniciarSesion()">
+      <mat-form-field>
+        <mat-label>Usuario</mat-label>
+        <input matInput type="text" name="username" [(ngModel)]="username" required>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Contrasena</mat-label>
+        <input matInput type="password" name="password" [(ngModel)]="password" required>
+      </mat-form-field> 
+    
+      <div class="form-actions"> 
+        <button mat-flat-button type="submit">
+          Ingresar
+        </button>
+      </div>
+    </form>
+  </mat-card-content>
+</mat-card>

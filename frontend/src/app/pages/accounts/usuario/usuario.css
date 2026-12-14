@@ -1,13 +1,69 @@
-.form-card {
-  max-width: 850px;
-  margin: 24px auto;
+.page-shell {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.breadcrumb {
+  display: block;
+  font-size: 12px;
+  color: #777;
+  margin-bottom: 8px;
+}
+
+.page-header h1 {
+  font-size: 26px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.page-header p {
+  font-size: 14px;
+  color: #777;
+  margin: 6px 0 0;
+}
+
+.fury-card {
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.card-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 24px 12px;
+}
+
+.card-heading h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.card-heading p {
+  font-size: 13px;
+  color: #777;
+  margin: 6px 0 0;
+}
+
+.card-content {
+  padding: 12px 24px 24px;
 }
 
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  padding-top: 20px;
+  gap: 12px 16px;
+  padding-top: 12px;
 }
 
 .form-grid mat-form-field {
@@ -19,10 +75,43 @@
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+  margin-top: 12px;
 }
 
 @media (max-width: 700px) {
+  .page-shell {
+    padding: 16px;
+  }
+
+  .page-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
   .form-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.table-container {
+  width: 100%;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+}
+
+th.mat-mdc-header-cell {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+td.mat-mdc-cell,
+th.mat-mdc-header-cell {
+  padding: 14px 18px;
+}
+
+tr.mat-mdc-row:hover {
+  background: rgba(0, 0, 0, 0.035);
 }

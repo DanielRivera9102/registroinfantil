@@ -9,10 +9,20 @@ import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../services/accounts/auth';
 import { Rol } from '../../../models/usuario';
 import { computed } from '@angular/core';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatCard, MatCardModule } from '@angular/material/card';
+import { MatTableModule } from '@angular/material/table';
+import { MatDivider } from '@angular/material/divider';
 
 
 @Component({
-  imports: [FormsModule],
+  imports: [FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatCheckboxModule,
+    MatCardModule, MatTableModule, MatDivider
+  ],
   selector: 'app-madre',
   styleUrl: './madre.css',
   templateUrl: './madre.html',
@@ -33,6 +43,7 @@ export class MadreComponent {
   localidad = 0;
   private auth = inject(AuthService)
   rol = this.auth.perfil
+  displayedColumns: string[] = ['id','nombre','cui','fecha_nacimiento','localidad_nombre'];
 
   esSupervisor = computed(
     () => this.auth.perfil()?.rol === Rol.SUPERVISOR
