@@ -4,9 +4,12 @@ import { AuthService } from '../../services/accounts/auth';
 import { inject } from '@angular/core';
 import { Rol } from '../../models/usuario';
 import { computed } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { FuryCardModule } from '../../shared/fury/card';
 
 @Component({
-  imports: [RouterLink],
+  imports: [RouterLink, FuryCardModule, MatButtonModule],
   standalone : true,
   selector: 'app-menu',
   styleUrl: './menu.component.css',

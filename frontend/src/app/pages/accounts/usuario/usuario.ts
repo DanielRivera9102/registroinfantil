@@ -15,11 +15,16 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
+import { FuryCardModule } from '../../../shared/fury/card';
+import { MatDivider } from '@angular/material/divider';
+import { FuryListModule } from '../../../shared/fury/list';
+import { ListColumn } from '../../../shared/fury/list';
+import { computed } from '@angular/core';
 
 @Component({
   standalone : true,
-  imports: [FormsModule, MatCheckboxModule, MatSelectModule, MatTableModule,
-    MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule
+  imports: [FormsModule, MatCheckboxModule, MatSelectModule, MatTableModule, MatDivider,
+    MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, FormsModule, FuryCardModule, FuryListModule
   ],
   selector: 'app-usuario',
   styleUrl: './usuario.css',
@@ -43,7 +48,21 @@ export class UsuarioComponent {
   rol : Rol = Rol.FAMILIAR
   password = ""
   usuarioSeleccionado = signal<UsuarioModel | null> (null);
-  displayedColumns: string[] = ['id', 'usuario', 'rol', 'nombre del personal', 'nombre de la madre', 'usuario activo', 'fecha de creacion'];
+  filtro = signal('');
+  columns: ListColumn[] = [
+  { name: 'ID', property: 'id', visible: true },
+  { name: 'Usuario', property: 'usuario', visible: true },
+  { name: 'Rol', property: 'rol', visible: true },
+  { name: 'Personal', property: 'nombre del personal', visible: true },
+  { name: 'Madre', property: 'nombre de la madre', visible: true },
+  { name: 'Activo', property: 'usuario activo', visible: true },
+  { name: 'Fecha de creación', property: 'fecha de creacion', visible: true }];
+
+  get visibleColumns(): string[] {
+      return this.columns
+        .filter(column => column.visible)
+        .map(column => column.property!);
+    }
 
   cambiarVista(nuevaVista: 'listar' | 'crear' | 'actualizar' | 'eliminar') {
     this.error.set(null); 
@@ -64,6 +83,27 @@ export class UsuarioComponent {
       this.mostrarPersonal()
       this.mostrarMadres()
     }
+  }
+
+  usuariosFiltrados = computed(() => {
+    const termino = this.filtro().trim().toLowerCase();
+    const lista = this.usuarios();
+
+    if (!termino) return lista;
+
+    return lista.filter(usuario => [
+      usuario.id,
+      usuario.username,
+      usuario.rol,
+      usuario.personal_nombre ?? '',
+      usuario.madre_nombre ?? '',
+      usuario.is_active ? 'Si' : 'No',
+      usuario.date_joined
+    ].join(' ').toLowerCase().includes(termino));
+  });
+
+  onFilterChange(value: string): void {
+    this.filtro.set(value);
   }
 
   mostrarUsuario(){
@@ -97,8 +137,8 @@ export class UsuarioComponent {
         this.username = user.username;
         this.password = '';
         this.rol = user.rol;
-        this.madre = user.madre;
-        this.personal = user.personal;
+        this.madre = user.madre ?? null;
+        this.personal = user.personal ?? null;
         this.is_active = user.is_active;
       },
       error: (err) => {
@@ -130,12 +170,11 @@ export class UsuarioComponent {
   }
 
   actualizarUsuario(){
-    if(!this.idSeleccionado) return;
+    const user = this.usuarioSeleccionado();
+    if (!this.idSeleccionado || !user) return;
       const payload : Partial<UsuarioCreate> = {
       }
-    this.cargarUsuario()
-    if(!this.usuarioSeleccionado())return
-    let user = this.usuarioSeleccionado()
+    
     if(this.username?.trim() && this.username.trim() !== user?.username){
       payload.username = this.username.trim()
     } 
@@ -156,6 +195,10 @@ export class UsuarioComponent {
     if(this.rol !== user?.rol){
       payload.rol = this.rol
     }
+    if (Object.keys(payload).length === 0) {
+        this.cambiarVista('listar');
+        return;
+      }
 
     this.UsuarioService.update(this.idSeleccionado, payload).subscribe({
       next:() =>{this.cambiarVista('listar')

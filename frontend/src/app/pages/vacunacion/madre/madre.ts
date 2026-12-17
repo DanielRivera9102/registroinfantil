@@ -14,14 +14,16 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatCard, MatCardModule } from '@angular/material/card';
+import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
 import { MatDivider } from '@angular/material/divider';
-
+import { ListColumn } from '../../../shared/fury/list';
+import { FuryCardModule } from '../../../shared/fury/card';
+import { FuryListModule } from '../../../shared/fury/list';
 
 @Component({
   imports: [FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatCheckboxModule,
-    MatCardModule, MatTableModule, MatDivider
+    FuryCardModule, FuryListModule, MatCardModule, MatTableModule, MatDivider
   ],
   selector: 'app-madre',
   styleUrl: './madre.css',
@@ -35,6 +37,7 @@ export class MadreComponent {
   localidades = signal<LocalidadModel[]>([]);
   error = signal<string | null>(null);
   vista = signal<'listar' | 'crear' | 'actualizar' | 'eliminar'>('listar');
+  madreSeleccionada = signal<MadreModel | null> (null);
   idSeleccionado: number | null = null;
   nombre = '';
   cui = '';
@@ -43,7 +46,60 @@ export class MadreComponent {
   localidad = 0;
   private auth = inject(AuthService)
   rol = this.auth.perfil
-  displayedColumns: string[] = ['id','nombre','cui','fecha_nacimiento','localidad_nombre'];
+  filtro = signal('');
+  columns: ListColumn[] = [
+  { name: 'ID', property: 'id', visible: true },
+  { name: 'Nombre', property: 'nombre', visible: true },
+  { name: 'Cui', property: 'cui', visible: true },
+  { name: 'Telefono', property: 'telefono', visible: true },
+  { name: 'Fecha de nacimiento', property: 'fecha_nacimiento', visible: true },
+  { name: 'Localidad', property: 'localidad_nombre', visible: true }];
+
+  get visibleColumns(): string[] {
+      return this.columns
+        .filter(column => column.visible)
+        .map(column => column.property!);
+    }
+
+    madresFiltradas = computed(() => {
+    const termino = this.filtro().trim().toLowerCase();
+    const lista = this.madres();
+
+    if (!termino) return lista;
+
+    return lista.filter(madre => [
+      madre.id,
+      madre.nombre,
+      madre.cui,
+      madre.localidad_nombre,
+      madre.telefono,
+      madre.fecha_nacimiento
+    ].join(' ').toLowerCase().includes(termino));
+  });
+
+  cargarMadre() {
+    if (!this.idSeleccionado) return;
+
+    this.MadreService.get(this.idSeleccionado).subscribe({
+      next: (madre) => {
+        this.madreSeleccionada.set(madre);
+
+        this.nombre = madre.nombre;
+        this.cui = madre.cui;
+        this.fecha_nacimiento = madre.fecha_nacimiento;
+        this.localidad = madre.localidad
+        this.telefono = madre.telefono ?? ""
+      },
+      error: (err) => {
+        console.error(err);
+        this.error.set(JSON.stringify(err.error));
+      }
+    });
+  }
+
+  onFilterChange(value: string): void {
+    this.filtro.set(value);
+  }
 
   esSupervisor = computed(
     () => this.auth.perfil()?.rol === Rol.SUPERVISOR
@@ -115,19 +171,20 @@ export class MadreComponent {
 
   actualizarMadre() {
     if (!this.idSeleccionado) return;
-
+    if(!this.madreSeleccionada()) return;
+    let madre = this.madreSeleccionada()
     const payload: Partial<MadreCreate> = {};
 
-  if (this.nombre?.trim()) {
+  if (this.nombre?.trim() && this.nombre !== madre?.nombre) {
     payload.nombre = this.nombre.trim();
   }
-  if (this.telefono?.trim()) {
+  if (this.telefono?.trim() && this.telefono !== madre?.telefono) {
     payload.telefono = this.telefono.trim();
   }
-  if (this.cui?.trim()) {
+  if (this.cui?.trim() && this.cui !== madre?.cui ) {
     payload.cui = this.cui.trim();
   }
-  if (this.fecha_nacimiento?.trim()) {
+  if (this.fecha_nacimiento?.trim() && this.fecha_nacimiento !== madre?.fecha_nacimiento) {
     payload.fecha_nacimiento = this.fecha_nacimiento.trim();
   }
 

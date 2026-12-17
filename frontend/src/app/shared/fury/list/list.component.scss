@@ -1,0 +1,139 @@
+/*
+ * Estilos aislados del wrapper Fury List.
+ * Se usan CSS custom properties con fallback para no depender
+ * de las variables Sass del tema original de Fury.
+ */
+
+fury-list {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--mat-sys-surface, #fff);
+  color: var(--mat-sys-on-surface, #252525);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+fury-list .fury-list-table {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+fury-list .fury-list-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 64px;
+  padding: 8px 20px;
+  background: var(--mat-sys-surface, #fff);
+  border-bottom: 1px solid var(--mat-sys-outline-variant, #e5e5e5);
+}
+
+fury-list .fury-list-name {
+  flex: 0 0 auto;
+  padding-right: 20px;
+  border-right: 1px solid var(--mat-sys-outline-variant, #e5e5e5);
+  font-size: 20px;
+  line-height: 32px;
+  font-weight: 500;
+}
+
+fury-list .fury-filter-container {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 120px;
+  gap: 8px;
+}
+
+fury-list .fury-filter-input-icon,
+fury-list .fury-column-filter {
+  color: var(--mat-sys-on-surface-variant, #666);
+}
+
+fury-list .fury-filter-input {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+}
+
+fury-list .fury-filter-input::placeholder {
+  color: var(--mat-sys-on-surface-variant, #777);
+  opacity: 0.8;
+}
+
+fury-list .fury-column-filter {
+  flex: 0 0 auto;
+}
+
+fury-list .actions {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
+fury-list table[mat-table] {
+  width: 100%;
+}
+
+fury-list .mat-mdc-header-row,
+fury-list .mat-mdc-paginator {
+  background: var(--mat-sys-surface-container-low, #f7f7f7);
+}
+
+fury-list .mat-mdc-header-cell {
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+fury-list .mat-mdc-cell,
+fury-list .mat-mdc-header-cell {
+  padding-right: 16px;
+  padding-left: 16px;
+  white-space: nowrap;
+}
+
+fury-list .mat-mdc-row:hover {
+  background: var(--mat-sys-surface-container-high, #f5f5f5);
+}
+
+fury-list .paginator {
+  display: block;
+}
+
+fury-list .checkbox-item {
+  padding-right: 16px;
+  padding-left: 8px;
+}
+
+@media (max-width: 599px) {
+  fury-list .fury-list-header {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 12px 16px;
+  }
+
+  fury-list .fury-list-name {
+    width: 100%;
+    padding-right: 0;
+    border-right: 0;
+  }
+
+  fury-list .fury-filter-container {
+    flex-basis: calc(100% - 104px);
+  }
+
+  fury-list .actions {
+    margin-left: auto;
+  }
+}

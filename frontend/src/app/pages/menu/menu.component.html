@@ -1,28 +1,32 @@
 
-<div class="acciones">
-<button routerLink="/madres">
-  Ir a madres
-</button>
-  @if (esPersonal() ||esSupervisor()){
-<button routerLink="/localidades">
-  Ir a localidades
-</button>}
-<button routerLink="/ninos">
-  Ir a ninos
-</button>
-  @if (esPersonal() ||esSupervisor()){
-<button routerLink="/personalsalud">
-  Ir a personal de salud
-</button>}
-<button routerLink="/vacunas">
-  Ir a vacunas aplicadas
-</button>
-  @if (esPersonal() || esSupervisor()){
-<button routerLink="/tipovacunas">
-  Ir a tipos de vacunas
-</button>}
-  @if (esSupervisor()){
-<button routerLink="/usuarios">
-  Ir a usuarios
-</button>}
-</div>
+<fury-card>
+  <fury-card-actions>
+    <div class="form-actions">
+      <button routerLink="/madres">
+        Ir a madres
+      </button>
+        @if (esPersonal() ||esSupervisor()){
+      <button routerLink="/localidades">
+        Ir a localidades
+      </button>}
+      <button routerLink="/ninos">
+        Ir a ninos
+      </button>
+        @if (esPersonal() ||esSupervisor()){
+      <button routerLink="/personalsalud">
+        Ir a personal de salud
+      </button>}
+      <button routerLink="/vacunas">
+        Ir a vacunas aplicadas
+      </button>
+        @if (esPersonal() || esSupervisor()){
+      <button routerLink="/tipovacunas">
+        Ir a tipos de vacunas
+      </button>}
+        @if (esSupervisor()){
+      <button routerLink="/usuarios">
+        Ir a usuarios
+      </button>}
+    </div>
+  </fury-card-actions>
+</fury-card>

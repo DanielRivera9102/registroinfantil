@@ -1,121 +1,6 @@
 <h1>Vacunas</h1>
 
 @if (error()) {
-  <p class="error">{{ error() }}</p>
-}
-
-<div class="acciones">
-  <button type="button" (click)="cambiarVista('listar')">Mostrar vacunas</button>
-  @if (esPersonal()){<button type="button" (click)="cambiarVista('crear')">Crear vacuna</button>}
-  @if (esPersonal()){  <button type="button" (click)="cambiarVista('actualizar')">Actualizar vacuna</button>}
-  @if (esSupervisor()){<button type="button" (click)="cambiarVista('eliminar')">Eliminar vacuna</button>}
-</div>
-
-<hr>
-
-@if (vista() === 'listar') {
-  <table>
-    <thead>
-      <tr>
-        <th>ID</th>
-        <th>Niño</th>
-        <th>Tipo de vacuna</th>
-        <th>Fecha de aplicacion</th>
-        <th>Personal de salud</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (v of vacunas(); track v.id) {
-        <tr>
-          <td>{{ v.id }}</td>
-          <td>{{ v.nino_nombre }}</td>
-          <td>{{ v.vacuna_nombre }}</td>
-          <td>{{ v.fecha_aplicacion }}</td>
-          <td>{{ v.personal_nombre }}</td>
-        </tr>
-      }
-    </tbody>
-  </table>
-}
-
-@if (vista() === 'crear') {
-  <h2>Nueva vacuna</h2>
-  <form (ngSubmit)="crearVacuna()">
-    <select [(ngModel)]="nino" name="nino" required>
-      <option [ngValue]="0" disabled>
-        Seleccione un niño
-      </option>
-      @for (n of ninos(); track n.id) {
-        <option [ngValue]="n.id">
-          {{ n.id }} - {{ n.nombre }}
-        </option>
-      }
-    </select>
-    <select [(ngModel)]="tipo_vacuna" name="tipo_vacuna" required>
-      <option [ngValue]="0" disabled>
-        Seleccione un tipo de vacuna
-      </option>
-      @for (t of tipovacunas(); track t.id) {
-        <option [ngValue]="t.id">
-          {{ t.id }} - {{ t.nombre }}
-        </option>
-      }
-    </select>
-
-    <button type="submit">Guardar</button>
-  </form>
-}
-
-@if (vista() === 'actualizar') {
-  <h2>Actualizar vacuna</h2>
-  <form (ngSubmit)="actualizarVacuna()">
-    <select [(ngModel)]="idSeleccionado" name="id">
-      <option [ngValue]="null" disabled>
-        Seleccione una vacuna
-      </option>
-      @for (v of vacunas(); track v.id) {
-        <option [ngValue]="v.id">
-          {{ v.nino_nombre }} - {{ v.vacuna_nombre }}
-        </option>
-      }
-    </select>
-
-    <select [(ngModel)]="tipo_vacuna" name="tipo_vacuna">
-      <option [ngValue]="0" disabled>
-        Seleccione un tipo de vacuna
-      </option>
-      @for (t of tipovacunas(); track t.id) {
-        <option [ngValue]="t.id">
-          {{ t.id }} - {{ t.nombre }}
-        </option>
-      }
-    </select>
-
-    <button type="submit">Actualizar</button>
-  </form>
-}
-
-@if (vista() === 'eliminar') {
-  <h2>Eliminar vacuna</h2>
-  <form (ngSubmit)="eliminarVacuna()">
-    <select [(ngModel)]="idSeleccionado" name="id" required>
-      <option [ngValue]="null" disabled>
-        Seleccione una vacuna
-      </option>
-      @for (v of vacunas(); track v.id) {
-        <option [ngValue]="v.id">
-          {{ v.id }} - Niño {{ v.nino }} / Tipo {{ v.tipo_vacuna }}
-        </option>
-      }
-    </select>
-
-    <button type="submit">Eliminar</button>
-  </form>
-}
-
-<h1>Vacunas</h1>
-
-@if (error()) {
   <mat-card class="error-card">
     <mat-card-content>{{ error() }}</mat-card-content>
   </mat-card>
@@ -143,7 +28,7 @@
 <mat-divider></mat-divider>
 
 @if (vista() === 'listar') {
-  <div class="table-container mat-elevation-z2">
+  <fury-list name="Vacunas" [columns]="columns" (filterChange)="onFilterChange($event)">
     <table mat-table [dataSource]="vacunas()">
       <ng-container matColumnDef="id">
         <th mat-header-cell *matHeaderCellDef>ID</th>
@@ -170,19 +55,22 @@
         <td mat-cell *matCellDef="let v">{{ v.personal_nombre }}</td>
       </ng-container>
 
-      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-      <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+      <tr mat-header-row *matHeaderRowDef="visibleColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: visibleColumns;"></tr>
     </table>
-  </div>
+  </fury-list>
 }
 
 @if (vista() === 'crear') {
-  <mat-card class="form-card">
-    <mat-card-header>
-      <mat-card-title>Nueva vacuna</mat-card-title>
-    </mat-card-header>
-    <mat-card-content>
-      <form class="form-grid" (ngSubmit)="crearVacuna()">
+  <form (ngSubmit)="crearVacuna()">
+    <fury-card class="form-card">
+      <fury-card-header>
+        <fury-card-header-heading>Crear vacuna</fury-card-header-heading>
+        <fury-card-header-subheading>Registrar una nueva vacuna</fury-card-header-subheading>
+      </fury-card-header>
+
+      <fury-card-content>
+        <div class="form-grid">
         <mat-form-field appearance="outline">
           <mat-label>Niño</mat-label>
           <mat-select [(ngModel)]="nino" name="nino" required>
@@ -206,26 +94,36 @@
             }
           </mat-select>
         </mat-form-field>
-
-        <div class="form-actions">
-          <button mat-button type="button" (click)="cambiarVista('listar')">Cancelar</button>
-          <button mat-flat-button type="submit">Guardar</button>
         </div>
-      </form>
-    </mat-card-content>
-  </mat-card>
+      </fury-card-content>
+
+      <fury-card-actions>
+        <div class="form-actions">
+          <button mat-button type="button" (click)="cambiarVista('listar')">
+            Cancelar
+          </button>
+          <button mat-flat-button type="submit">
+            Crear
+          </button>
+        </div>
+      </fury-card-actions>
+    </fury-card>
+  </form>
 }
 
 @if (vista() === 'actualizar') {
-  <mat-card class="form-card">
-    <mat-card-header>
-      <mat-card-title>Actualizar vacuna</mat-card-title>
-    </mat-card-header>
-    <mat-card-content>
-      <form class="form-grid" (ngSubmit)="actualizarVacuna()">
+  <form (ngSubmit)="actualizarVacuna()">
+    <fury-card class="form-card">
+      <fury-card-header>
+        <fury-card-header-heading>Actualizar vacuna</fury-card-header-heading>
+        <fury-card-header-subheading>Actualizar registro de vacuna</fury-card-header-subheading>
+      </fury-card-header>
+
+      <fury-card-content>
+        <div class="form-grid">
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>Vacuna a actualizar</mat-label>
-          <mat-select [(ngModel)]="idSeleccionado" name="id" required>
+          <mat-select [(ngModel)]="idSeleccionado" name="id" (selectionChange)="cargarVacuna()" required>
             <mat-option [value]="null" disabled>Seleccione una vacuna</mat-option>
             @for (v of vacunas(); track v.id) {
               <mat-option [value]="v.id">
@@ -247,22 +145,33 @@
           </mat-select>
         </mat-form-field>
 
-        <div class="form-actions">
-          <button mat-button type="button" (click)="cambiarVista('listar')">Cancelar</button>
-          <button mat-flat-button type="submit">Actualizar</button>
         </div>
-      </form>
-    </mat-card-content>
-  </mat-card>
+      </fury-card-content>
+
+      <fury-card-actions>
+        <div class="form-actions">
+          <button mat-button type="button" (click)="cambiarVista('listar')">
+            Cancelar
+          </button>
+          <button mat-flat-button type="submit">
+            Actualizar
+          </button>
+        </div>
+      </fury-card-actions>
+    </fury-card>
+  </form>
 }
 
 @if (vista() === 'eliminar') {
-  <mat-card class="form-card">
-    <mat-card-header>
-      <mat-card-title>Eliminar vacuna</mat-card-title>
-    </mat-card-header>
-    <mat-card-content>
-      <form class="form-grid" (ngSubmit)="eliminarVacuna()">
+  <form (ngSubmit)="eliminarVacuna()">
+    <fury-card class="form-card">
+      <fury-card-header>
+        <fury-card-header-heading>Eliminar vacuna</fury-card-header-heading>
+        <fury-card-header-subheading>Eliminar registro de vacuna</fury-card-header-subheading>
+      </fury-card-header>
+
+      <fury-card-content>
+        <div class="form-grid">
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>Seleccione una vacuna</mat-label>
           <mat-select [(ngModel)]="idSeleccionado" name="id" required>
@@ -274,12 +183,19 @@
             }
           </mat-select>
         </mat-form-field>
-
-        <div class="form-actions">
-          <button mat-button type="button" (click)="cambiarVista('listar')">Cancelar</button>
-          <button mat-flat-button color="warn" type="submit">Eliminar</button>
         </div>
-      </form>
-    </mat-card-content>
-  </mat-card>
+      </fury-card-content>
+
+      <fury-card-actions>
+        <div class="form-actions">
+          <button mat-button type="button" (click)="cambiarVista('listar')">
+            Cancelar
+          </button>
+          <button mat-flat-button type="submit">
+            Eliminar
+          </button>
+        </div>
+      </fury-card-actions>
+    </fury-card>
+  </form>
 }

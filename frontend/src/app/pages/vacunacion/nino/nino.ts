@@ -5,7 +5,6 @@ import { inject } from '@angular/core';
 import { NinoService } from '../../../services/vacunacion/nino';
 import { MadreModel } from '../../../models/madre';
 import { MadreService } from '../../../services/vacunacion/madre';
-import { Observable } from 'rxjs';
 import { LocalidadService } from '../../../services/vacunacion/localidad';
 import { LocalidadModel } from '../../../models/localidad';
 import { computed } from '@angular/core';
@@ -19,9 +18,12 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
 import { MatDivider } from '@angular/material/divider';
+import { ListColumn } from '../../../shared/fury/list';
+import { FuryCardModule } from '../../../shared/fury/card';
+import { FuryListModule } from '../../../shared/fury/list';
 
 @Component({
-  imports: [FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule,
+  imports: [FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, FuryCardModule, FuryListModule,
     MatCheckboxModule, MatCardModule, MatTableModule, MatDivider
   ],
   selector: 'app-nino',
@@ -39,6 +41,7 @@ export class NinoComponent {
   error = signal<string | null>(null);
   vista = signal<'listar' | 'crear' | 'actualizar' | 'eliminar'>('listar');
   idSeleccionado: number | null = null;
+  ninoSeleccionado = signal<NinoModel | null> (null);
   nombre = "";
   apellido = "";
   cui = "";
@@ -46,9 +49,47 @@ export class NinoComponent {
   sexo = "";
   localidad = 0;
   madre = 0;
-  esquema_completo = false
-  displayedColumns: string[] = ['id','nombre','apellido','cui','sexo','fecha de nacimiento','localidad','madre',
-  'esquema al dia', 'vacunas pendientes'];
+  filtro = signal('');
+  columns: ListColumn[] = [
+  { name: 'ID', property: 'id', visible: true },
+  { name: 'Nombre', property: 'nombre', visible: true },
+  { name: 'Apellido', property: 'apellido', visible: true },
+  { name: 'Cui', property: 'cui', visible: true },
+  { name: 'Sexo', property: 'sexo', visible: true },
+  { name: 'Fecha de nacimiento', property: 'fecha de nacimiento', visible: true },
+  { name: 'Localidad', property: 'localidad', visible: true },
+  { name: 'Madre', property: 'madre', visible: true },
+  { name: 'Esquema al dia', property: 'esquema', visible: true },
+  { name: 'Vacunas pendientes', property: 'vacunas', visible: true }];
+
+  get visibleColumns(): string[] {
+      return this.columns
+        .filter(column => column.visible)
+        .map(column => column.property!);
+    }
+
+    ninosFiltrados = computed(() => {
+    const termino = this.filtro().trim().toLowerCase();
+    const lista = this.ninos();
+
+    if (!termino) return lista;
+
+    return lista.filter(nino => [
+      nino.id,
+      nino.nombre,
+      nino.apellido,
+      nino.cui ?? '',
+      nino.sexo,
+      nino.fecha_nacimiento,
+      nino.localidad_nombre,
+      nino.madre_nombre,
+      nino.esquema_al_dia.esquema_completo ? 'Si' : 'No',
+    ].join(' ').toLowerCase().includes(termino));
+  });
+
+  onFilterChange(value: string): void {
+    this.filtro.set(value);
+  }
 
   esSupervisor = computed(
     () => this.auth.perfil()?.rol === Rol.SUPERVISOR
@@ -65,17 +106,43 @@ export class NinoComponent {
     this.vista.set(nuevaVista);
     if (nuevaVista === 'listar') {
       this.mostrarNinos();
+      this.limpiarFormulario()
     }
     if (nuevaVista === 'eliminar') {
       this.mostrarNinos();
+      this.limpiarFormulario()
     }
     if (nuevaVista === 'actualizar') {
       this.mostrarNinos();
+      this.limpiarFormulario()
     }
     if (nuevaVista === 'crear') {
       this.mostrarMadres()
       this.mostrarLocalidades()
+      this.limpiarFormulario()
     }
+  }
+
+  cargarNino() {
+    if (!this.idSeleccionado) return;
+
+    this.ninoService.get(this.idSeleccionado).subscribe({
+      next: (nino) => {
+        this.ninoSeleccionado.set(nino);
+
+        this.nombre = nino.nombre;
+        this.apellido = nino.apellido;
+        this.sexo = nino.sexo;
+        this.cui = nino.cui ?? '';
+        this.fecha_nacimiento = nino.fecha_nacimiento;
+        this.localidad = nino.localidad
+        this.madre = nino.madre 
+      },
+      error: (err) => {
+        console.error(err);
+        this.error.set(JSON.stringify(err.error));
+      }
+    });
   }
 
   mostrarNinos (){
@@ -130,20 +197,22 @@ export class NinoComponent {
 
   actualizarNino(){
     if (!this.idSeleccionado) return;
+    if (!this.ninoSeleccionado()) return
+    let nino = this.ninoSeleccionado()
     const payload: Partial<NinoCreate> = {};
-      if (this.nombre?.trim()) {
+      if (this.nombre?.trim() && this.nombre !== nino?.nombre) {
         payload.nombre = this.nombre.trim()
       }
-      if (this.cui?.trim()) {
+      if (this.cui?.trim() && this.cui !== nino?.cui) {
         payload.cui = this.cui.trim();
       }
-      if (this.fecha_nacimiento?.trim()) {
+      if (this.fecha_nacimiento?.trim() && this.fecha_nacimiento !== nino?.fecha_nacimiento) {
         payload.fecha_nacimiento = this.fecha_nacimiento.trim();
       }
-      if (this.apellido?.trim()) {
+      if (this.apellido?.trim() && this.apellido !== nino?.apellido) {
         payload.apellido = this.apellido.trim();
       }
-      if (this.sexo?.trim()) {
+      if (this.sexo?.trim() && this.sexo !== nino?.sexo) {
         payload.sexo = this.sexo.trim();
       }
 

@@ -14,10 +14,13 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTableModule } from '@angular/material/table';
 import { MatDividerModule } from '@angular/material/divider';
+import { ListColumn } from '../../../shared/fury/list';
+import { FuryCardModule } from '../../../shared/fury/card';
+import { FuryListModule } from '../../../shared/fury/list';
 
 @Component({
   imports: [FormsModule,MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule,
-  MatTableModule, MatDividerModule],
+  FuryCardModule, FuryListModule, MatTableModule, MatDividerModule],
   selector: 'app-tipovacuna',
   styleUrl: './tipovacuna.css',
   templateUrl: './tipovacuna.html',
@@ -32,6 +35,35 @@ export class TipovacunaComponent {
   nombre = '';
   edad_recomendada_meses = 0;
   displayedColumns: string[] = ['id', 'nombre', 'edad_recomendada_meses'];
+  filtro = signal('');
+  columns: ListColumn[] = [
+  { name: 'ID', property: 'id', visible: true },
+  { name: 'Nombre', property: 'nombre', visible: true },
+  { name: 'Edad recomendada en meses', property: 'edad_recomendada_meses', visible: true }];
+
+  get visibleColumns(): string[] {
+      return this.columns
+        .filter(column => column.visible)
+        .map(column => column.property!);
+    }
+
+    tipoVacunasFiltradas = computed(() => {
+    const termino = this.filtro().trim().toLowerCase();
+    const lista = this.tipovacunas();
+
+    if (!termino) return lista;
+
+    return lista.filter(tipovacuna => [
+      tipovacuna.id,
+      tipovacuna.nombre,
+      tipovacuna.edad_recomendada_meses
+    ].join(' ').toLowerCase().includes(termino));
+  });
+
+  onFilterChange(value: string): void {
+    this.filtro.set(value);
+  }
+
 
   esSupervisor = computed(
     () => this.auth.perfil()?.rol === Rol.SUPERVISOR

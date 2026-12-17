@@ -1,102 +1,3 @@
-<h1>Madres</h1>
-
-@if (error()) {
-  <p class="error">{{ error() }}</p>
-}
-
-<div class="acciones">
-  <button type="button" (click)="cambiarVista('listar')">Mostrar madres</button>
-  @if (esPersonal() || esSupervisor()){<button type="button" (click)="cambiarVista('crear')">Crear madre</button>}
-  @if (esPersonal() || esSupervisor()){<button type="button" (click)="cambiarVista('actualizar')">Actualizar madre</button>}
-  @if (esPersonal() || esSupervisor()){<button type="button" (click)="cambiarVista('eliminar')">Eliminar madre</button>}
-</div>
-
-<hr>
-
-@if (vista() === 'listar') {
-  <table>
-    <thead>
-      <tr>
-        <th>ID</th>
-        <th>Nombre</th>
-        <th>cui</th>
-        <th>fecha de nacimiento</th>
-        <th>localidad</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (madre of madres(); track madre.id) {
-        <tr>
-          <td>{{ madre.id }}</td>
-          <td>{{ madre.nombre }}</td>
-          <td>{{ madre.cui }}</td>
-          <td>{{ madre.fecha_nacimiento }}</td>
-          <td>{{ madre.localidad_nombre }}</td>
-        </tr>
-      }
-    </tbody>
-  </table>
-}
-
-@if (vista() === 'crear') {
-  <h2>Crear nueva madre</h2>
-  <form (ngSubmit)="crearMadre()">
-    <input type="text" [(ngModel)]="nombre" name="nombre" placeholder="Nombre" required>
-    <input type="text" [(ngModel)]="cui" name="cui" placeholder="CUI" required>
-    <input type="text" [(ngModel)]="telefono" name="telefono" placeholder="Telefono">
-    <input type="date" [(ngModel)]="fecha_nacimiento" name="fechaNacimiento" placeholder="fecha de nacimiento" required/>
-    @if (esSupervisor()){<select [(ngModel)]="localidad" name="localidad" required>
-          <option [ngValue]="null" disabled>
-            Seleccione una localidad
-          </option>
-          @for (localidad of localidades(); track localidad.id) {
-            <option [ngValue]="localidad.id">
-              {{ localidad.id }} - {{ localidad.nombre }}
-            </option>
-          }
-      </select>}
-    <button type="submit">Guardar</button>
-  </form>
-}
-
-@if (vista() === 'actualizar') {
-  <h2>Actualizar Madre</h2>
-  <form (ngSubmit)="actualizarMadre()">
-      <select [(ngModel)]="idSeleccionado" name="id" required>
-          <option [ngValue]="null" disabled>
-            Seleccione una madre
-          </option>
-          @for (madre of madres(); track madre.id) {
-            <option [ngValue]="madre.id">
-              {{ madre.id }} - {{ madre.nombre }}
-            </option>
-          }
-      </select>
-    <input type="text" [(ngModel)]="nombre" name="nombre" placeholder="Nuevo nombre">
-    <input type="text" [(ngModel)]="cui" name="cui" placeholder="Nuevo CUI">
-    <input type="text" [(ngModel)]="telefono" name="telefono" placeholder="Nuevo telefono">
-    <input type="date" [(ngModel)]="fecha_nacimiento" name="fechaNacimiento" placeholder="fecha de nacimiento"/>
-    <button type="submit">Actualizar</button>
-  </form>
-}
-
-@if (vista() === 'eliminar') {
-  <h2>Eliminar madre</h2>
-  <form (ngSubmit)="eliminarMadre()">
-        <select [(ngModel)]="idSeleccionado" name="idEliminar" required>
-          <option [ngValue]="null" disabled>
-            Seleccione una madre
-          </option>
-
-          @for (madre of madres(); track madre.id) {
-            <option [ngValue]="madre.id">
-              {{ madre.id }} - {{ madre.nombre }}
-            </option>
-          }
-      </select>
-    <button type="submit">Eliminar</button>
-  </form>
-}
 
 <h1>Madres</h1>
 
@@ -126,8 +27,8 @@
 <mat-divider></mat-divider>
 
 @if (vista() === 'listar') {
-  <div class="table-container mat-elevation-z2">
-    <table mat-table [dataSource]="madres()">
+  <fury-list name="Madres" [columns]="columns" (filterChange)="onFilterChange($event)">
+    <table mat-table [dataSource]="madresFiltradas()">
       <ng-container matColumnDef="id">
         <th mat-header-cell *matHeaderCellDef>ID</th>
         <td mat-cell *matCellDef="let madre">{{ madre.id }}</td>
@@ -143,6 +44,11 @@
         <td mat-cell *matCellDef="let madre">{{ madre.cui }}</td>
       </ng-container>
 
+      <ng-container matColumnDef="telefono">
+        <th mat-header-cell *matHeaderCellDef>Telefono</th>
+        <td mat-cell *matCellDef="let madre">{{ madre.telefono }}</td>
+      </ng-container>
+
       <ng-container matColumnDef="fecha_nacimiento">
         <th mat-header-cell *matHeaderCellDef>Fecha de nacimiento</th>
         <td mat-cell *matCellDef="let madre">{{ madre.fecha_nacimiento }}</td>
@@ -153,19 +59,22 @@
         <td mat-cell *matCellDef="let madre">{{ madre.localidad_nombre }}</td>
       </ng-container>
 
-      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-      <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+      <tr mat-header-row *matHeaderRowDef="visibleColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: visibleColumns;"></tr>
     </table>
-  </div>
+  </fury-list>
 }
 
 @if (vista() === 'crear') {
-  <mat-card class="form-card">
-    <mat-card-header>
-      <mat-card-title>Nueva madre</mat-card-title>
-    </mat-card-header>
-    <mat-card-content>
-      <form class="form-grid" (ngSubmit)="crearMadre()">
+  <form (ngSubmit)="crearMadre()">
+    <fury-card class="form-card">
+      <fury-card-header>
+        <fury-card-header-heading>Crear madre</fury-card-header-heading>
+        <fury-card-header-subheading>Registrar una nueva madre</fury-card-header-subheading>
+      </fury-card-header>
+
+      <fury-card-content>
+        <div class="form-grid">
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>Nombre</mat-label>
           <input matInput type="text" [(ngModel)]="nombre" name="nombre" required>
@@ -200,25 +109,36 @@
           </mat-form-field>
         }
 
-        <div class="form-actions">
-          <button mat-button type="button" (click)="cambiarVista('listar')">Cancelar</button>
-          <button mat-flat-button type="submit">Guardar</button>
         </div>
-      </form>
-    </mat-card-content>
-  </mat-card>
+      </fury-card-content>
+
+      <fury-card-actions>
+        <div class="form-actions">
+          <button mat-button type="button" (click)="cambiarVista('listar')">
+            Cancelar
+          </button>
+          <button mat-flat-button type="submit">
+            Crear
+          </button>
+        </div>
+      </fury-card-actions>
+    </fury-card>
+  </form>
 }
 
 @if (vista() === 'actualizar') {
-  <mat-card class="form-card">
-    <mat-card-header>
-      <mat-card-title>Actualizar madre</mat-card-title>
-    </mat-card-header>
-    <mat-card-content>
-      <form class="form-grid" (ngSubmit)="actualizarMadre()">
+  <form (ngSubmit)="actualizarMadre()">
+    <fury-card class="form-card">
+      <fury-card-header>
+        <fury-card-header-heading>Actualizar madre</fury-card-header-heading>
+        <fury-card-header-subheading>Actualizar registro de madre</fury-card-header-subheading>
+      </fury-card-header>
+
+      <fury-card-content>
+        <div class="form-grid">
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>Madre a actualizar</mat-label>
-          <mat-select [(ngModel)]="idSeleccionado" name="id" required>
+          <mat-select [(ngModel)]="idSeleccionado" name="id" (selectionChange)="cargarMadre()" required>
             <mat-option [value]="null" disabled>Seleccione una madre</mat-option>
             @for (madre of madres(); track madre.id) {
               <mat-option [value]="madre.id">
@@ -227,7 +147,6 @@
             }
           </mat-select>
         </mat-form-field>
- 
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>Nuevo nombre</mat-label>
           <input matInput type="text" [(ngModel)]="nombre" name="nombre">
@@ -247,23 +166,33 @@
           <mat-label>Nueva fecha de nacimiento</mat-label>
           <input matInput type="date" [(ngModel)]="fecha_nacimiento" name="fecha_nacimiento">
         </mat-form-field>
-
-        <div class="form-actions">
-          <button mat-button type="button" (click)="cambiarVista('listar')">Cancelar</button>
-          <button mat-flat-button type="submit">Actualizar</button>
         </div>
-      </form>
-    </mat-card-content>
-  </mat-card>
+      </fury-card-content>
+
+      <fury-card-actions>
+        <div class="form-actions">
+          <button mat-button type="button" (click)="cambiarVista('listar')">
+            Cancelar
+          </button>
+          <button mat-flat-button type="submit">
+            Actualizar
+          </button>
+        </div>
+      </fury-card-actions>
+    </fury-card>
+  </form>
 }
 
 @if (vista() === 'eliminar') {
-  <mat-card class="form-card">
-    <mat-card-header>
-      <mat-card-title>Eliminar madre</mat-card-title>
-    </mat-card-header>
-    <mat-card-content>
-      <form class="form-grid" (ngSubmit)="eliminarMadre()">
+  <form (ngSubmit)="eliminarMadre()">
+    <fury-card class="form-card">
+      <fury-card-header>
+        <fury-card-header-heading>Elminar madre</fury-card-header-heading>
+        <fury-card-header-subheading>Elminar regsitro de madre</fury-card-header-subheading>
+      </fury-card-header>
+
+      <fury-card-content>
+        <div class="form-grid">
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>Seleccione una madre</mat-label>
           <mat-select [(ngModel)]="idSeleccionado" name="id" required>
@@ -275,12 +204,19 @@
             }
           </mat-select>
         </mat-form-field>
-
-        <div class="form-actions">
-          <button mat-button type="button" (click)="cambiarVista('listar')">Cancelar</button>
-          <button mat-flat-button color="warn" type="submit">Eliminar</button>
         </div>
-      </form>
-    </mat-card-content>
-  </mat-card>
+      </fury-card-content>
+
+      <fury-card-actions>
+        <div class="form-actions">
+          <button mat-button type="button" (click)="cambiarVista('listar')">
+            Cancelar
+          </button>
+          <button mat-flat-button type="submit">
+            Eliminar
+          </button>
+        </div>
+      </fury-card-actions>
+    </fury-card>
+  </form>
 }

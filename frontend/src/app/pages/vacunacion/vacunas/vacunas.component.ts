@@ -19,10 +19,13 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
 import { MatDivider } from '@angular/material/divider';
+import { ListColumn } from '../../../shared/fury/list';
+import { FuryCardModule } from '../../../shared/fury/card';
+import { FuryListModule } from '../../../shared/fury/list';
 
 @Component({
   imports : [FormsModule, MatInputModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatCheckboxModule,
-    MatCardModule, MatTableModule, MatDivider
+    FuryCardModule, FuryListModule ,MatCardModule, MatTableModule, MatDivider
   ],
   selector: 'app-vacunas',
   styleUrl: './vacunas.component.css',
@@ -39,9 +42,41 @@ export class VacunasComponent {
   error = signal<string | null>(null);
   vista = signal<'listar' | 'crear' | 'actualizar' | 'eliminar'>('listar');
   idSeleccionado: number | null = null;
+  vacunaSeleccionada= signal< VacunaModel | null> (null); 
   nino = 0;
   tipo_vacuna = 0;
-  displayedColumns: string[] = ['id','nino_nombre','vacuna_nombre','fecha_aplicacion','personal_nombre'];
+  filtro = signal('');
+  columns: ListColumn[] = [
+  { name: 'ID', property: 'id', visible: true },
+  { name: 'Nombre', property: 'nino_nombre', visible: true },
+  { name: 'Vacuna', property: 'vacuna_nombre', visible: true },
+  { name: 'Fecha de aplicacion', property: 'fecha_aplicacion', visible: true },
+  { name: 'Personal', property: 'personal_nombre', visible: true }];
+
+  get visibleColumns(): string[] {
+      return this.columns
+        .filter(column => column.visible)
+        .map(column => column.property!);
+    }
+
+    vacunaFiltradas = computed(() => {
+    const termino = this.filtro().trim().toLowerCase();
+    const lista = this.vacunas();
+
+    if (!termino) return lista;
+
+    return lista.filter(vacuna => [
+      vacuna.id,
+      vacuna.vacuna_nombre,
+      vacuna.nino_nombre,
+      vacuna.personal_nombre,
+      vacuna.tipo_vacuna,
+    ].join(' ').toLowerCase().includes(termino));
+  });
+
+  onFilterChange(value: string): void {
+    this.filtro.set(value);
+  }
 
     esSupervisor = computed(
     () => this.auth.perfil()?.rol === Rol.SUPERVISOR
@@ -71,6 +106,22 @@ export class VacunasComponent {
         this.mostrarNinos()
         this.mostrarTipoVacuna()
     }
+  }
+
+  cargarVacuna() {
+    if (!this.idSeleccionado) return;
+
+    this.vacunaService.get(this.idSeleccionado).subscribe({
+      next: (v) => {
+        this.vacunaSeleccionada.set(v);
+
+        this.tipo_vacuna = v.tipo_vacuna;
+      },
+      error: (err) => {
+        console.error(err);
+        this.error.set(JSON.stringify(err.error));
+      }
+    });
   }
 
   mostrarVacunas() {
@@ -118,10 +169,11 @@ export class VacunasComponent {
   }
 
     actualizarVacuna(){
-    if(!this.idSeleccionado)return;
+    if(!this.idSeleccionado) return
+    if(!this.vacunaSeleccionada()) return
     const payload: Partial<VacunaCreate> = { };
-    
-    if (this.tipo_vacuna > 0) {
+    let v = this.vacunaSeleccionada()
+    if (this.tipo_vacuna > 0 && this.tipo_vacuna !== v?.tipo_vacuna) {
       payload.tipo_vacuna = this.tipo_vacuna
     }
 

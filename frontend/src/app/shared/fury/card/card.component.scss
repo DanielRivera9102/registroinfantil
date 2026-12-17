@@ -1,0 +1,110 @@
+/*
+ * Minimal, self-contained styles for the Fury card component API.
+ * No Fury Sass variables, global theme files or legacy mixins are required.
+ * Selectors are scoped under .fury-card because this component uses
+ * ViewEncapsulation.None to style its projected child elements.
+ */
+
+.fury-card {
+  --fury-card-spacing: 24px;
+  --fury-card-background: var(--mat-card-container-color, #fff);
+  --fury-card-text: inherit;
+  --fury-card-muted-text: #6b7280;
+  --fury-card-divider: rgba(0, 0, 0, 0.08);
+  --fury-card-radius: 8px;
+  --fury-card-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fury-card-text);
+  background: var(--fury-card-background);
+  border: 1px solid var(--fury-card-divider);
+  border-radius: var(--fury-card-radius);
+  box-shadow: var(--fury-card-shadow);
+  box-sizing: border-box;
+}
+
+.fury-card .fury-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 16px;
+  padding: var(--fury-card-spacing);
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.fury-card .fury-card-header-heading-group {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-width: 0;
+}
+
+.fury-card .fury-card-header-heading {
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.fury-card .fury-card-header-subheading {
+  margin-top: 4px;
+  color: var(--fury-card-muted-text);
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: normal;
+}
+
+.fury-card .fury-card-header-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.fury-card .fury-card-content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0 var(--fury-card-spacing) var(--fury-card-spacing);
+  box-sizing: border-box;
+}
+
+.fury-card .fury-card-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--fury-card-divider);
+  box-sizing: border-box;
+}
+
+.fury-card .fury-card-actions.fury-card-actions-align-end {
+  justify-content: flex-end;
+}
+
+@media (max-width: 600px) {
+  .fury-card {
+    --fury-card-spacing: 16px;
+  }
+
+  .fury-card .fury-card-header {
+    flex-wrap: wrap;
+  }
+
+  .fury-card .fury-card-header-actions {
+    margin-left: 0;
+  }
+}

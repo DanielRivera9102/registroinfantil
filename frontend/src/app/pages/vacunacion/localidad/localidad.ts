@@ -8,16 +8,19 @@ import { computed } from '@angular/core';
 import { AuthService } from '../../../services/accounts/auth';
 import { Rol } from '../../../models/usuario';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInput, MatInputModule } from '@angular/material/input';
+import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
 import { MatDividerModule } from '@angular/material/divider';
+import { ListColumn } from '../../../shared/fury/list';
+import { FuryCardModule } from '../../../shared/fury/card';
+import { FuryListModule } from '../../../shared/fury/list';
 
 @Component({
-  imports: [FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, 
+  imports: [FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, FuryCardModule, FuryListModule,
     MatButtonModule,MatCheckboxModule,MatCardModule,MatTableModule, MatDividerModule],
   selector: 'app-localidad',
   styleUrl: './localidad.css',
@@ -30,12 +33,42 @@ export class LocalidadComponent {
   error = signal<string | null>(null);
   vista = signal<'listar' | 'crear' | 'actualizar' | 'eliminar'>('listar');
   idSeleccionado: number | null = null;
+  localidadSeleccionada = signal<LocalidadModel | null>(null);
   nombre = '';
   municipio = '';
   departamento = '';
-  displayedColumns: string[] = ['id', 'nombre', 'municipio', 'departamento'];
+  filtro = signal('');
+  columns: ListColumn[] = [
+  { name: 'ID', property: 'id', visible: true },
+  { name: 'Nombre', property: 'nombre', visible: true },
+  { name: 'Municipio', property: 'municipio', visible: true },
+  { name: 'Departamento', property: 'departamento', visible: true },];
 
-    esSupervisor = computed(
+  get visibleColumns(): string[] {
+      return this.columns
+        .filter(column => column.visible)
+        .map(column => column.property!);
+    }
+
+    localidadesFiltradas = computed(() => {
+    const termino = this.filtro().trim().toLowerCase();
+    const lista = this.localidades();
+
+    if (!termino) return lista;
+
+    return lista.filter(localidad => [
+      localidad.id,
+      localidad.nombre,
+      localidad.departamento,
+      localidad.municipio ?? ''
+    ].join(' ').toLowerCase().includes(termino));
+  });
+
+  onFilterChange(value: string): void {
+    this.filtro.set(value);
+  }
+
+  esSupervisor = computed(
     () => this.auth.perfil()?.rol === Rol.SUPERVISOR
   );
   esPersonal = computed(
@@ -66,9 +99,26 @@ export class LocalidadComponent {
           this.error.set('Error al cargar localidades')}
     });
   }
-  
-  crearLocalidad() {
 
+  cargarLocalidad() {
+    if (!this.idSeleccionado) return;
+
+    this.LocalidadService.get(this.idSeleccionado).subscribe({
+      next: (l) => {
+        this.localidadSeleccionada.set(l);
+
+        this.nombre = l.nombre;
+        this.departamento = l.departamento;
+        this.municipio = l.municipio;
+      },
+      error: (err) => {
+        console.error(err);
+        this.error.set(JSON.stringify(err.error));
+      }
+    });
+  }  
+
+  crearLocalidad() {
     const payload: LocalidadCreate = {
         nombre: this.nombre,
         municipio: this.municipio,
@@ -85,16 +135,17 @@ export class LocalidadComponent {
 
   actualizarLocalidad() {
     if (!this.idSeleccionado) return;
-
+    if (!this.localidadSeleccionada()) return
+    let l = this.localidadSeleccionada()
     const payload: Partial<LocalidadCreate> = {};
 
-  if (this.nombre?.trim()) {
+  if (this.nombre?.trim() && this.nombre !== l?.nombre) {
     payload.nombre = this.nombre.trim();
   }
-  if (this.municipio?.trim()) {
+  if (this.municipio?.trim() && this.municipio !== l?.municipio) {
     payload.municipio = this.municipio.trim();
   }
-  if (this.departamento?.trim()) {
+  if (this.departamento?.trim() && this.departamento !== l?.departamento) {
     payload.departamento = this.departamento.trim();
   }
 

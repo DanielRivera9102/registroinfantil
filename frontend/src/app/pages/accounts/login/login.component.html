@@ -1,27 +1,4 @@
-<form (ngSubmit)="iniciarSesion()">
-
-  <label>Usuario</label>
-  <input
-    type="text"
-    name="username"
-    [(ngModel)]="username"
-  >
-
-  <label>Contraseña</label>
-  <input
-    type="password"
-    name="password"
-    [(ngModel)]="password"
-  >
-
-  <button type="submit">
-    Iniciar sesión
-  </button>
-
-
-</form>
-
-  @if (mensajeError()) {
+@if (mensajeError()) {
     <mat-card class="error-card">
       <mat-card-content>{{ mensajeError() }}</mat-card-content>
     </mat-card>
