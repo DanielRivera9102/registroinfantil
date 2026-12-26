@@ -14,7 +14,7 @@ export interface NinoModel {
     id : number;
     nombre : string;
     apellido : string;    
-    cui? : string;
+    cui? : string | null;
     fecha_nacimiento : string;
     sexo : string;
     localidad : number;

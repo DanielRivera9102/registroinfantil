@@ -2,60 +2,7 @@ from rest_framework import serializers
 from .models import *
 from accounts.models import *
 from .services.esquema import esquema_al_dia
-
-class ScopedFieldsMixin:
-    scoped_fields = {}  # {'nombre_campo': funcion_de_scope}
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        request = self.context.get('request')
-        if request is None:
-            return
-        for name, scope in self.scoped_fields.items():
-            field = self.fields.get(name)
-            if field is not None and hasattr(field, 'queryset'):
-                field.queryset = scope(request.user)
-
-def ninos_visibles(user):
-    if not user.is_authenticated:
-        return Nino.objects.none()
-    if user.rol == Usuario.Rol.SUPERVISOR:
-        return Nino.objects.all()
-    if user.rol == Usuario.Rol.PERSONAL_SALUD:
-        personal = getattr(user, 'personal', None)
-        if personal:
-            return Nino.objects.filter(localidad_id=personal.localidad_id)
-    if user.rol == Usuario.Rol.FAMILIAR:
-        madre = getattr(user, 'madre', None)
-        if madre:
-            return Nino.objects.filter(madre=madre)
-    return Nino.objects.none()
-
-def madres_visibles(user):
-    if not user.is_authenticated:
-        return Madre.objects.none()
-    if user.rol == Usuario.Rol.SUPERVISOR:
-        return Madre.objects.all()
-    if user.rol == Usuario.Rol.PERSONAL_SALUD:
-        personal = getattr(user, 'personal', None)
-        if personal:
-            return Madre.objects.filter(localidad_id=personal.localidad_id)
-    if user.rol == Usuario.Rol.FAMILIAR:
-        madre = getattr(user, 'madre', None)
-        if madre:
-            return Madre.objects.filter(id=madre.id)
-    return Madre.objects.none()
-
-def localidades_visibles(user):
-    if not user.is_authenticated:
-        return Localidad.objects.none()
-    if user.rol == Usuario.Rol.SUPERVISOR:
-        return Localidad.objects.all()
-    if user.rol == Usuario.Rol.PERSONAL_SALUD:
-        personal = getattr(user, 'personal', None)
-        if personal:
-            return Localidad.objects.filter(id=personal.localidad_id)
-    return Localidad.objects.none()
+from .utils.filtros import *
 
 class VacunaSerializer(ScopedFieldsMixin,serializers.ModelSerializer):
 
@@ -123,10 +70,7 @@ class NinoSerializer(ScopedFieldsMixin, serializers.ModelSerializer):
             return None
         return value
     
-    scoped_fields = {
-        'localidad': localidades_visibles,
-        'madre': madres_visibles,
-    }
+    scoped_fields = {'localidad': localidades_visibles,'madre': madres_visibles}
 
     esquema_al_dia = serializers.SerializerMethodField()
 
@@ -151,6 +95,7 @@ class NinoSerializer(ScopedFieldsMixin, serializers.ModelSerializer):
         read_only_fields = ['id','esquema_al_dia']
 
 class PersonalSaludSerializer(serializers.ModelSerializer):
+    scoped_fields = {'localidad': localidades_visibles}
     localidad_nombre = serializers.CharField(source='localidad.nombre',read_only=True)
     class Meta:
         model = PersonalSalud

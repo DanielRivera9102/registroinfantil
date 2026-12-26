@@ -297,7 +297,177 @@ class LocalidadTests(APITestCase):
         )
 
 class MadreTests(APITestCase):
-    pass 
+    def setUp(self):
+        self.localidad = Localidad.objects.create(
+            nombre="Localidad uno",
+            municipio="Flores",
+            departamento="Petén"
+        )
+        self.localidad2 = Localidad.objects.create(
+            nombre="Localidad dos",
+            municipio="Poptún",
+            departamento="Petén"
+        )
+
+        self.personal = PersonalSalud.objects.create(
+            nombre="Personal uno",
+            profesion=PersonalSalud.Profesion.MEDICO,
+            localidad=self.localidad
+        )
+        self.madre = Madre.objects.create(
+            nombre="Madre uno",
+            cui="1000000000001",
+            fecha_nacimiento="1990-01-01",
+            telefono="12345678",
+            localidad=self.localidad
+        )
+        self.madre2 = Madre.objects.create(
+            nombre="Madre dos",
+            cui="1000000000002",
+            fecha_nacimiento="1992-02-02",
+            telefono="87654321",
+            localidad=self.localidad2
+        )
+        self.nino = Nino.objects.create(
+            nombre="Nino uno",
+            apellido="Prueba",
+            fecha_nacimiento="2024-01-01",
+            sexo=Nino.Sexo.MASCULINO,
+            localidad=self.localidad,
+            madre=self.madre
+        )
+
+        self.supervisor = Usuario.objects.create_user(
+            username="supervisor_madre",
+            password="PruebaLocal123!",
+            rol=Usuario.Rol.SUPERVISOR
+        )
+        self.usuario_personal = Usuario.objects.create_user(
+            username="personal_madre",
+            password="PruebaLocal123!",
+            rol=Usuario.Rol.PERSONAL_SALUD,
+            personal=self.personal
+        )
+        self.usuario_familiar = Usuario.objects.create_user(
+            username="familiar_madre",
+            password="PruebaLocal123!",
+            rol=Usuario.Rol.FAMILIAR,
+            madre=self.madre
+        )
+
+    def test_supervisor_puede_listar_todas_las_madres(self):
+        self.client.force_authenticate(user=self.supervisor)
+        response = self.client.get('/api/madres/', format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), Madre.objects.count())
+
+    def test_personal_solo_lista_madres_de_su_localidad(self):
+        self.client.force_authenticate(user=self.usuario_personal)
+        response = self.client.get('/api/madres/', format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]['id'], self.madre.id)
+
+    def test_familiar_solo_lista_su_madre(self):
+        self.client.force_authenticate(user=self.usuario_familiar)
+        response = self.client.get('/api/madres/', format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]['id'], self.madre.id)
+
+    def test_personal_no_puede_consultar_madre_de_otra_localidad(self):
+        self.client.force_authenticate(user=self.usuario_personal)
+        response = self.client.get(f'/api/madres/{self.madre2.id}/', format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_familiar_no_puede_consultar_otra_madre(self):
+        self.client.force_authenticate(user=self.usuario_familiar)
+        response = self.client.get(f'/api/madres/{self.madre2.id}/', format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_supervisor_puede_crear_madre(self):
+        self.client.force_authenticate(user=self.supervisor)
+        datos = {
+            'nombre': 'Madre nueva',
+            'cui': '1000000000003',
+            'fecha_nacimiento': '1995-05-05',
+            'telefono': '12345678',
+            'localidad': self.localidad2.id,
+        }
+        response = self.client.post('/api/madres/', datos, format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertTrue(Madre.objects.filter(cui='1000000000003').exists())
+
+    def test_personal_puede_crear_madre_en_su_localidad(self):
+        self.client.force_authenticate(user=self.usuario_personal)
+        datos = {
+            'nombre': 'Madre nueva',
+            'cui': '1000000000004',
+            'fecha_nacimiento': '1995-05-05',
+            'telefono': '12345678',
+            'localidad': self.localidad.id,
+        }
+        response = self.client.post('/api/madres/', datos, format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(Madre.objects.get(cui='1000000000004').localidad, self.localidad)
+
+    def test_personal_no_puede_crear_madre_en_otra_localidad(self):
+        self.client.force_authenticate(user=self.usuario_personal)
+        datos = {
+            'nombre': 'Madre fuera de localidad',
+            'cui': '1000000000005',
+            'fecha_nacimiento': '1995-05-05',
+            'telefono': '12345678',
+            'localidad': self.localidad2.id,
+        }
+        response = self.client.post('/api/madres/', datos, format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(Madre.objects.filter(cui='1000000000005').exists())
+
+    def test_familiar_no_puede_crear_madre(self):
+        self.client.force_authenticate(user=self.usuario_familiar)
+        datos = {
+            'nombre': 'Madre nueva',
+            'cui': '1000000000006',
+            'fecha_nacimiento': '1995-05-05',
+            'telefono': '12345678',
+            'localidad': self.localidad.id,
+        }
+        response = self.client.post('/api/madres/', datos, format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_personal_no_puede_cambiar_madre_a_otra_localidad(self):
+        self.client.force_authenticate(user=self.usuario_personal)
+        response = self.client.patch(
+            f'/api/madres/{self.madre.id}/',
+            {'localidad': self.localidad2.id},
+            format='json'
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.madre.refresh_from_db()
+        self.assertEqual(self.madre.localidad, self.localidad)
+
+    def test_familiar_no_puede_actualizar_ni_eliminar_madre(self):
+        self.client.force_authenticate(user=self.usuario_familiar)
+        response = self.client.patch(
+            f'/api/madres/{self.madre.id}/',
+            {'nombre': 'Nombre cambiado'},
+            format='json'
+        )
+        response2 = self.client.delete(f'/api/madres/{self.madre.id}/')
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(response2.status_code, status.HTTP_403_FORBIDDEN)
 
 class NinosTests(APITestCase):
     def setUp(self):
@@ -1313,3 +1483,231 @@ class VacunasTests(APITestCase):
                 for vacuna in response.data
             )
         )
+
+class TipoVacunaTests(APITestCase):
+    def setUp(self):
+        self.localidad = Localidad.objects.create(
+            nombre="Localidad tipo", municipio="Flores", departamento="Petén"
+        )
+        self.personal = PersonalSalud.objects.create(
+            nombre="Personal tipo",
+            profesion=PersonalSalud.Profesion.MEDICO,
+            localidad=self.localidad
+        )
+        self.madre = Madre.objects.create(
+            nombre="Madre tipo", cui="2000000000001",
+            fecha_nacimiento="1990-01-01", localidad=self.localidad
+        )
+        self.nino = Nino.objects.create(
+            nombre="Nino tipo", apellido="Prueba",
+            fecha_nacimiento="2024-01-01", sexo=Nino.Sexo.MASCULINO,
+            localidad=self.localidad, madre=self.madre
+        )
+        self.tipo = TipoVacuna.objects.create(
+            nombre="Tipo inicial", edad_recomendada_meses=0
+        )
+        self.tipo2 = TipoVacuna.objects.create(
+            nombre="Tipo secundario", edad_recomendada_meses=2
+        )
+        self.supervisor = Usuario.objects.create_user(
+            username="supervisor_tipo", password="PruebaLocal123!",
+            rol=Usuario.Rol.SUPERVISOR
+        )
+        self.usuario_personal = Usuario.objects.create_user(
+            username="personal_tipo", password="PruebaLocal123!",
+            rol=Usuario.Rol.PERSONAL_SALUD, personal=self.personal
+        )
+        self.usuario_familiar = Usuario.objects.create_user(
+            username="familiar_tipo", password="PruebaLocal123!",
+            rol=Usuario.Rol.FAMILIAR, madre=self.madre
+        )
+
+    def test_supervisor_puede_listar_tipos_de_vacuna(self):
+        self.client.force_authenticate(user=self.supervisor)
+        response = self.client.get('/api/tipovacunas/', format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), TipoVacuna.objects.count())
+
+    def test_personal_puede_listar_tipos_de_vacuna(self):
+        self.client.force_authenticate(user=self.usuario_personal)
+        response = self.client.get('/api/tipovacunas/', format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), TipoVacuna.objects.count())
+
+    def test_familiar_no_puede_listar_tipos_de_vacuna(self):
+        self.client.force_authenticate(user=self.usuario_familiar)
+        response = self.client.get('/api/tipovacunas/', format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_supervisor_puede_crear_tipo_de_vacuna(self):
+        self.client.force_authenticate(user=self.supervisor)
+        response = self.client.post(
+            '/api/tipovacunas/',
+            {'nombre': 'Tipo nuevo', 'edad_recomendada_meses': 6},
+            format='json'
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertTrue(TipoVacuna.objects.filter(nombre='Tipo nuevo').exists())
+
+    def test_personal_puede_crear_tipo_de_vacuna(self):
+        self.client.force_authenticate(user=self.usuario_personal)
+        response = self.client.post(
+            '/api/tipovacunas/',
+            {'nombre': 'Tipo personal', 'edad_recomendada_meses': 12},
+            format='json'
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+    def test_familiar_no_puede_crear_tipo_de_vacuna(self):
+        self.client.force_authenticate(user=self.usuario_familiar)
+        response = self.client.post(
+            '/api/tipovacunas/',
+            {'nombre': 'Tipo familiar', 'edad_recomendada_meses': 12},
+            format='json'
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_personal_puede_actualizar_tipo_de_vacuna(self):
+        self.client.force_authenticate(user=self.usuario_personal)
+        response = self.client.patch(
+            f'/api/tipovacunas/{self.tipo.id}/',
+            {'nombre': 'Tipo actualizado'},
+            format='json'
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.tipo.refresh_from_db()
+        self.assertEqual(self.tipo.nombre, 'Tipo actualizado')
+
+    def test_personal_puede_eliminar_tipo_de_vacuna(self):
+        self.client.force_authenticate(user=self.usuario_personal)
+        response = self.client.delete(f'/api/tipovacunas/{self.tipo2.id}/')
+
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+
+    def test_familiar_no_puede_actualizar_ni_eliminar_tipo_de_vacuna(self):
+        self.client.force_authenticate(user=self.usuario_familiar)
+        response = self.client.patch(
+            f'/api/tipovacunas/{self.tipo.id}/',
+            {'nombre': 'No permitido'},
+            format='json'
+        )
+        response2 = self.client.delete(f'/api/tipovacunas/{self.tipo.id}/')
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(response2.status_code, status.HTTP_403_FORBIDDEN)
+
+class PersonalSaludTests(APITestCase):
+    def setUp(self):
+        self.localidad = Localidad.objects.create(
+            nombre="Localidad personal uno", municipio="Flores", departamento="Petén"
+        )
+        self.localidad2 = Localidad.objects.create(
+            nombre="Localidad personal dos", municipio="Poptún", departamento="Petén"
+        )
+        self.personal = PersonalSalud.objects.create(
+            nombre="Personal uno", profesion=PersonalSalud.Profesion.MEDICO,
+            localidad=self.localidad
+        )
+        self.personal2 = PersonalSalud.objects.create(
+            nombre="Personal dos", profesion=PersonalSalud.Profesion.ENFERMERO,
+            localidad=self.localidad2
+        )
+        self.personal3 = PersonalSalud.objects.create(
+            nombre="Personal tres", profesion=PersonalSalud.Profesion.ENFERMERO,
+            localidad=self.localidad
+        )
+        self.madre = Madre.objects.create(
+            nombre="Madre personal", cui="3000000000001",
+            fecha_nacimiento="1990-01-01", localidad=self.localidad
+        )
+        self.supervisor = Usuario.objects.create_user(
+            username="supervisor_personal", password="PruebaLocal123!",
+            rol=Usuario.Rol.SUPERVISOR
+        )
+        self.usuario_personal = Usuario.objects.create_user(
+            username="personal_personal", password="PruebaLocal123!",
+            rol=Usuario.Rol.PERSONAL_SALUD, personal=self.personal
+        )
+        self.usuario_familiar = Usuario.objects.create_user(
+            username="familiar_personal", password="PruebaLocal123!",
+            rol=Usuario.Rol.FAMILIAR, madre=self.madre
+        )
+
+    def test_supervisor_puede_listar_todo_el_personal(self):
+        self.client.force_authenticate(user=self.supervisor)
+        response = self.client.get('/api/personalsalud/', format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), PersonalSalud.objects.count())
+
+    def test_personal_solo_lista_personal_de_su_localidad(self):
+        self.client.force_authenticate(user=self.usuario_personal)
+        response = self.client.get('/api/personalsalud/', format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 2)
+        self.assertTrue(all(
+            item['localidad'] == self.localidad.id for item in response.data
+        ))
+        self.assertNotIn(
+            self.personal2.id,
+            [item['id'] for item in response.data]
+        )
+
+    def test_personal_no_puede_consultar_personal_de_otra_localidad(self):
+        self.client.force_authenticate(user=self.usuario_personal)
+        response = self.client.get(
+            f'/api/personalsalud/{self.personal2.id}/', format='json'
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_familiar_no_puede_listar_personal(self):
+        self.client.force_authenticate(user=self.usuario_familiar)
+        response = self.client.get('/api/personalsalud/', format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_personal_no_puede_crear_actualizar_ni_eliminar_personal(self):
+        self.client.force_authenticate(user=self.usuario_personal)
+        response = self.client.post(
+            '/api/personalsalud/',
+            {
+                'nombre': 'Nuevo personal',
+                'profesion': PersonalSalud.Profesion.MEDICO,
+                'localidad': self.localidad.id,
+            },
+            format='json'
+        )
+        response2 = self.client.patch(
+            f'/api/personalsalud/{self.personal.id}/',
+            {'nombre': 'Nombre modificado'},
+            format='json'
+        )
+        response3 = self.client.delete(f'/api/personalsalud/{self.personal3.id}/')
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(response2.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(response3.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_supervisor_puede_crear_personal(self):
+        self.client.force_authenticate(user=self.supervisor)
+        response = self.client.post(
+            '/api/personalsalud/',
+            {
+                'nombre': 'Personal nuevo',
+                'profesion': PersonalSalud.Profesion.MEDICO,
+                'localidad': self.localidad2.id,
+            },
+            format='json'
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertTrue(PersonalSalud.objects.filter(nombre='Personal nuevo').exists())

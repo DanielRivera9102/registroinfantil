@@ -1,190 +1,213 @@
 <h1>Localidades</h1>
 
 @if (error()) {
-  <mat-card class="error-card">
-    <mat-card-content>{{ error() }}</mat-card-content>
-  </mat-card>
+<mat-card class="error-card">
+  <mat-card-content>{{ error() }}</mat-card-content>
+</mat-card>
 }
 
-  <div class="acciones">
-    @if (esPersonal() || esSupervisor()) {
-      <button mat-stroked-button type="button" (click)="cambiarVista('listar')">
-        Mostrar localidades
-      </button>
-    }
-    @if (esSupervisor()) {
-      <button mat-flat-button type="button" (click)="cambiarVista('crear')">
-        Crear localidad
-      </button>
-      <button mat-stroked-button type="button" (click)="cambiarVista('actualizar')">
-        Actualizar localidad
-      </button>
-      <button mat-stroked-button type="button" (click)="cambiarVista('eliminar')">
-        Eliminar localidad
-      </button>
-    }
-  </div>
-
-  <mat-divider></mat-divider>
-
-  @if (vista() === 'listar') {
-    <fury-list name="Localidades" [columns]="columns" (filterChange)="onFilterChange($event)">
-      <table mat-table [dataSource]="localidadesFiltradas()">
-        <ng-container matColumnDef="id">
-          <th mat-header-cell *matHeaderCellDef>ID</th>
-          <td mat-cell *matCellDef="let localidad">{{ localidad.id }}</td>
-        </ng-container>
-
-        <ng-container matColumnDef="nombre">
-          <th mat-header-cell *matHeaderCellDef>Nombre</th>
-          <td mat-cell *matCellDef="let localidad">{{ localidad.nombre }}</td>
-        </ng-container>
-
-        <ng-container matColumnDef="municipio">
-          <th mat-header-cell *matHeaderCellDef>Municipio</th>
-          <td mat-cell *matCellDef="let localidad">{{ localidad.municipio }}</td>
-        </ng-container>
-
-        <ng-container matColumnDef="departamento">
-          <th mat-header-cell *matHeaderCellDef>Departamento</th>
-          <td mat-cell *matCellDef="let localidad">{{ localidad.departamento }}</td>
-        </ng-container>
-
-        <tr mat-header-row *matHeaderRowDef="visibleColumns"></tr>
-        <tr mat-row *matRowDef="let row; columns: visibleColumns;"></tr>
-      </table>
-  </fury-list>
+<div class="acciones">
+  @if (esPersonal() || esSupervisor()) {
+  <button mat-stroked-button type="button" (click)="cambiarVista('listar')">
+    Mostrar localidades
+  </button>
   }
-
-  @if (vista() === 'crear') {
-  <form (ngSubmit)="crearLocalidad()">
-    <fury-card class="form-card">
-      <fury-card-header>
-        <fury-card-header-heading>Crear localidad</fury-card-header-heading>
-        <fury-card-header-subheading>Registrar una nueva localidad</fury-card-header-subheading>
-      </fury-card-header>
-
-      <fury-card-content>
-        <div class="form-grid">
-          <mat-form-field appearance="outline">
-            <mat-label>Nombre</mat-label>
-            <input matInput type="text" [(ngModel)]="nombre" name="nombre" required>
-          </mat-form-field>
-
-          <mat-form-field appearance="outline">
-            <mat-label>Municipio</mat-label>
-            <input matInput type="text" [(ngModel)]="municipio" name="municipio" required>
-          </mat-form-field>
-
-          <mat-form-field appearance="outline" class="full-width">
-            <mat-label>Departamento</mat-label>
-            <input matInput type="text" [(ngModel)]="departamento" name="departamento" required>
-          </mat-form-field>
-
-        </div>
-      </fury-card-content>
-
-      <fury-card-actions>
-        <div class="form-actions">
-          <button mat-button type="button" (click)="cambiarVista('listar')">
-            Cancelar
-          </button>
-          <button mat-flat-button type="submit">
-            Crear
-          </button>
-        </div>
-      </fury-card-actions>
-    </fury-card>
-  </form>
+  @if (esSupervisor()) {
+  <button mat-flat-button type="button" (click)="cambiarVista('crear')">
+    Crear localidad
+  </button>
+  <button mat-stroked-button type="button" (click)="cambiarVista('actualizar')">
+    Actualizar localidad
+  </button>
+  <button mat-stroked-button type="button" (click)="cambiarVista('eliminar')">
+    Eliminar localidad
+  </button>
   }
+</div>
 
-  @if (vista() === 'actualizar') {
-  <form (ngSubmit)="actualizarLocalidad()">
-    <fury-card class="form-card">
-      <fury-card-header>
-        <fury-card-header-heading>actualizar localidad</fury-card-header-heading>
-        <fury-card-header-subheading>Actualizar un registro de localidad</fury-card-header-subheading>
-      </fury-card-header>
+<mat-divider></mat-divider>
 
-      <fury-card-content>
-        <div class="form-grid">
-          <mat-form-field appearance="outline" class="full-width">
-            <mat-label>Localidad a actualizar</mat-label>
-            <mat-select [(ngModel)]="idSeleccionado" name="id" (selectionChange)="cargarLocalidad()"  required>
-              <mat-option [value]="null" disabled>Seleccione una localidad</mat-option>
-              @for (localidad of localidades(); track localidad.id) {
-                <mat-option [value]="localidad.id">
-                  {{ localidad.id }} - {{ localidad.nombre }}
-                </mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+@if (vista() === 'listar') {
+<fury-list name="Localidades" [columns]="columns" (filterChange)="onFilterChange($event)">
+  <table mat-table [dataSource]="localidadesFiltradas()">
+    <ng-container matColumnDef="id">
+      <th mat-header-cell *matHeaderCellDef>ID</th>
+      <td mat-cell *matCellDef="let localidad">{{ localidad.id }}</td>
+    </ng-container>
 
-          <mat-form-field appearance="outline">
-            <mat-label>Nuevo nombre</mat-label>
-            <input matInput type="text" [(ngModel)]="nombre" name="nombre">
-          </mat-form-field>
+    <ng-container matColumnDef="nombre">
+      <th mat-header-cell *matHeaderCellDef>Nombre</th>
+      <td mat-cell *matCellDef="let localidad">{{ localidad.nombre }}</td>
+    </ng-container>
 
-          <mat-form-field appearance="outline">
-            <mat-label>Nuevo municipio</mat-label>
-            <input matInput type="text" [(ngModel)]="municipio" name="municipio">
-          </mat-form-field>
+    <ng-container matColumnDef="municipio">
+      <th mat-header-cell *matHeaderCellDef>Municipio</th>
+      <td mat-cell *matCellDef="let localidad">{{ localidad.municipio }}</td>
+    </ng-container>
 
-          <mat-form-field appearance="outline" class="full-width">
-            <mat-label>Nuevo departamento</mat-label>
-            <input matInput type="text" [(ngModel)]="departamento" name="departamento">
-          </mat-form-field>
-        </div>
-      </fury-card-content>
+    <ng-container matColumnDef="departamento">
+      <th mat-header-cell *matHeaderCellDef>Departamento</th>
+      <td mat-cell *matCellDef="let localidad">{{ localidad.departamento }}</td>
+    </ng-container>
 
-      <fury-card-actions>
-        <div class="form-actions">
-          <button mat-button type="button" (click)="cambiarVista('listar')">
-            Cancelar
-          </button>
-          <button mat-flat-button type="submit">
-            Actualizar
-          </button>
-        </div>
-      </fury-card-actions>
-    </fury-card>
-  </form>
-  }
+    <tr mat-header-row *matHeaderRowDef="visibleColumns"></tr>
+    <tr mat-row *matRowDef="let row; columns: visibleColumns;"></tr>
+  </table>
+</fury-list>
+}
 
-  @if (vista() === 'eliminar') {
-  <form (ngSubmit)="eliminarLocalidad()">
-    <fury-card class="form-card">
-      <fury-card-header>
-        <fury-card-header-heading>Eliminar localidad</fury-card-header-heading>
-        <fury-card-header-subheading>Eliminar registro de localidad</fury-card-header-subheading>
-      </fury-card-header>
+@if (vista() === 'crear') {
+<form [formGroup]="formCrear" (ngSubmit)="crearLocalidad()">
+  <fury-card class="form-card">
+    <fury-card-header>
+      <fury-card-header-heading>Crear localidad</fury-card-header-heading>
+      <fury-card-header-subheading>Registrar una nueva localidad</fury-card-header-subheading>
+    </fury-card-header>
 
-      <fury-card-content>
-        <div class="form-grid">
-          <mat-form-field appearance="outline" class="full-width">
-            <mat-label>Seleccione una localidad</mat-label>
-            <mat-select [(ngModel)]="idSeleccionado" name="idEliminar" required>
-              <mat-option [value]="null" disabled>Seleccione una localidad</mat-option>
-              @for (localidad of localidades(); track localidad.id) {
-                <mat-option [value]="localidad.id">
-                  {{ localidad.id }} - {{ localidad.nombre }}
-                </mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        </div>
-      </fury-card-content>
+    <fury-card-content>
+      <div class="form-grid">
+        <mat-form-field appearance="outline">
+          <mat-label>Nombre</mat-label>
+          <input matInput type="text" formControlName="nombre">
+          @if (controlError('nombre', formCrear); as error) {
+          <mat-error>{{ error }}</mat-error>
+          }
+        </mat-form-field>
 
-      <fury-card-actions>
-        <div class="form-actions">
-          <button mat-button type="button" (click)="cambiarVista('listar')">
-            Cancelar
-          </button>
-          <button mat-flat-button type="submit">
-            Eliminar
-          </button>
-        </div>
-      </fury-card-actions>
-    </fury-card>
-  </form>
-  }
+        <mat-form-field appearance="outline">
+          <mat-label>Municipio</mat-label>
+          <input matInput type="text" formControlName="municipio">
+          @if (controlError('municipio', formCrear); as error) {
+          <mat-error>{{ error }}</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Departamento</mat-label>
+          <input matInput type="text" formControlName="departamento">
+          @if (controlError('departamento', formCrear); as error) {
+          <mat-error>{{ error }}</mat-error>
+          }
+        </mat-form-field>
+      </div>
+    </fury-card-content>
+
+    <fury-card-actions>
+      <div class="form-actions">
+        <button mat-button type="button" (click)="cambiarVista('listar')">
+          Cancelar
+        </button>
+        <button mat-flat-button type="submit" [disabled]="guardando() || formCrear.invalid">
+          Crear
+        </button>
+      </div>
+    </fury-card-actions>
+  </fury-card>
+</form>
+}
+
+@if (vista() === 'actualizar') {
+<form [formGroup]="formActualizar" (ngSubmit)="actualizarLocalidad()">
+  <fury-card class="form-card">
+    <fury-card-header>
+      <fury-card-header-heading>Actualizar localidad</fury-card-header-heading>
+      <fury-card-header-subheading>Actualizar un registro de localidad</fury-card-header-subheading>
+    </fury-card-header>
+
+    <fury-card-content>
+      <div class="form-grid">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Localidad a actualizar</mat-label>
+          <mat-select formControlName="id" (selectionChange)="cargarLocalidad()">
+            <mat-option [value]="null" disabled>Seleccione una localidad</mat-option>
+            @for (localidad of localidades(); track localidad.id) {
+            <mat-option [value]="localidad.id">
+              {{ localidad.id }} - {{ localidad.nombre }}
+            </mat-option>
+            }
+          </mat-select>
+          @if (controlError('id', formActualizar); as error) {
+          <mat-error>{{ error }}</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Nuevo nombre</mat-label>
+          <input matInput type="text" formControlName="nombre">
+          @if (controlError('nombre', formActualizar); as error) {
+          <mat-error>{{ error }}</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Nuevo municipio</mat-label>
+          <input matInput type="text" formControlName="municipio">
+          @if (controlError('municipio', formActualizar); as error) {
+          <mat-error>{{ error }}</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Nuevo departamento</mat-label>
+          <input matInput type="text" formControlName="departamento">
+          @if (controlError('departamento', formActualizar); as error) {
+          <mat-error>{{ error }}</mat-error>
+          }
+        </mat-form-field>
+      </div>
+    </fury-card-content>
+
+    <fury-card-actions>
+      <div class="form-actions">
+        <button mat-button type="button" (click)="cambiarVista('listar')">
+          Cancelar
+        </button>
+        <button mat-flat-button type="submit" [disabled]="guardando() || formActualizar.invalid">
+          Actualizar
+        </button>
+      </div>
+    </fury-card-actions>
+  </fury-card>
+</form>
+}
+
+@if (vista() === 'eliminar') {
+<form [formGroup]="formEliminar" (ngSubmit)="eliminarLocalidad()">
+  <fury-card class="form-card">
+    <fury-card-header>
+      <fury-card-header-heading>Eliminar localidad</fury-card-header-heading>
+      <fury-card-header-subheading>Eliminar registro de localidad</fury-card-header-subheading>
+    </fury-card-header>
+
+    <fury-card-content>
+      <div class="form-grid">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Seleccione una localidad</mat-label>
+          <mat-select formControlName="id">
+            <mat-option [value]="null" disabled>Seleccione una localidad</mat-option>
+            @for (localidad of localidades(); track localidad.id) {
+            <mat-option [value]="localidad.id">
+              {{ localidad.id }} - {{ localidad.nombre }}
+            </mat-option>
+            }
+          </mat-select>
+          @if (controlError('id', formEliminar); as error) {
+          <mat-error>{{ error }}</mat-error>
+          }
+        </mat-form-field>
+      </div>
+    </fury-card-content>
+
+    <fury-card-actions>
+      <div class="form-actions">
+        <button mat-button type="button" (click)="cambiarVista('listar')">
+          Cancelar
+        </button>
+        <button mat-flat-button type="submit" [disabled]="guardando() || formEliminar.invalid">
+          Eliminar
+        </button>
+      </div>
+    </fury-card-actions>
+  </fury-card>
+</form>
+}

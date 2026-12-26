@@ -36,7 +36,6 @@ class Nino(models.Model):
     sexo = models.CharField(choices=Sexo.choices, max_length=20)
     localidad = models.ForeignKey(Localidad, on_delete=models.PROTECT)
     madre = models.ForeignKey(Madre, on_delete=models.PROTECT)
-    esquema_completo = models.BooleanField(default=False)
     def __str__(self):
         return f"{self.nombre}"
 

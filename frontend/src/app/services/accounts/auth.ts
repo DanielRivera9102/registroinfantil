@@ -1,18 +1,20 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpBackend} from '@angular/common/http';
 import { signal } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { Observable, tap, throwError, shareReplay, finalize  } from 'rxjs';
 import { Rol } from '../../models/usuario';
 
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
-    
-    constructor(private http: HttpClient) {}
-    
+    private httpRefresh: HttpClient;
+    private renovacion: Observable<TokenPair> | null = null;
     perfil = signal<PerfilUsuario | null>(null);
-
+    constructor(private http: HttpClient, backend : HttpBackend) {
+            this.httpRefresh = new HttpClient(backend);
+    }
+    
     obtenerPerfil(): Observable<PerfilUsuario> {
         return this.http.get<PerfilUsuario>(
             'http://127.0.0.1:8000/api/me/'
@@ -35,6 +37,10 @@ export class AuthService {
     sessionStorage.setItem('refresh', tokens.refresh);
     }
 
+    obtenerRefresh(): string | null {
+        return sessionStorage.getItem('refresh');
+    }
+
     obtenerAccess(): string | null {
     return sessionStorage.getItem('access');
     }
@@ -44,6 +50,30 @@ export class AuthService {
     sessionStorage.removeItem('refresh');
     this.perfil.set(null);
     }
+
+    renovarTokens(): Observable<TokenPair> {
+
+    if (this.renovacion) {
+        return this.renovacion;
+    }
+
+    const refresh = this.obtenerRefresh();
+
+    if (!refresh) {
+        return throwError(() => new Error('No existe refresh token'));
+    }
+
+    this.renovacion = this.httpRefresh.post<TokenPair>(
+        'http://127.0.0.1:8000/api/token/refresh/',
+        { refresh }
+    ).pipe(
+        tap(tokens => this.guardarTokens(tokens)),
+        finalize(() => this.renovacion = null),
+        shareReplay(1)
+    );
+
+    return this.renovacion
+}
 }
 
 export interface TokenPair {

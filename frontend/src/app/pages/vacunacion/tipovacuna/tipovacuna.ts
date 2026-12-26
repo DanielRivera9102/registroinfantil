@@ -1,10 +1,7 @@
-import { Component } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { inject } from '@angular/core';
+import { Component, inject, signal, computed } from '@angular/core';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { TipovacunaService } from '../../../services/vacunacion/tipovacuna';
 import { TipovacunaCreate, TipovacunaModel } from '../../../models/tipovacuna';
-import { signal } from '@angular/core';
-import { computed } from '@angular/core';
 import { Rol } from '../../../models/usuario';
 import { AuthService } from '../../../services/accounts/auth';
 import { MatCardModule } from '@angular/material/card';
@@ -14,13 +11,17 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTableModule } from '@angular/material/table';
 import { MatDividerModule } from '@angular/material/divider';
-import { ListColumn } from '../../../shared/fury/list';
 import { FuryCardModule } from '../../../shared/fury/card';
-import { FuryListModule } from '../../../shared/fury/list';
+import { FuryListModule, ListColumn } from '../../../shared/fury/list';
+import { ReactiveFormsModule } from '@angular/forms';
+import { finalize } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { mensajeError } from '../../../shared/errores/errorerhttp';
+import { erroreshtml } from '../../../shared/errores/erroreshtml';
 
 @Component({
-  imports: [FormsModule,MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule,
-  FuryCardModule, FuryListModule, MatTableModule, MatDividerModule],
+  imports: [ReactiveFormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule,
+    FuryCardModule, FuryListModule, MatTableModule, MatDividerModule],
   selector: 'app-tipovacuna',
   styleUrl: './tipovacuna.css',
   templateUrl: './tipovacuna.html',
@@ -28,26 +29,51 @@ import { FuryListModule } from '../../../shared/fury/list';
 export class TipovacunaComponent {
   private tipovacunaservice = inject(TipovacunaService)
   private auth = inject(AuthService)
+  private fb = inject(FormBuilder)
+
   tipovacunas = signal<TipovacunaModel[]>([]);
   error = signal<string | null>(null);
   vista = signal<'listar' | 'crear' | 'actualizar' | 'eliminar'>('listar');
-  idSeleccionado: number | null = null;
-  nombre = '';
-  edad_recomendada_meses = 0;
-  displayedColumns: string[] = ['id', 'nombre', 'edad_recomendada_meses'];
+  tpSeleccionada = signal<TipovacunaModel | null>(null);
+  guardando = signal(false)
+
   filtro = signal('');
   columns: ListColumn[] = [
-  { name: 'ID', property: 'id', visible: true },
-  { name: 'Nombre', property: 'nombre', visible: true },
-  { name: 'Edad recomendada en meses', property: 'edad_recomendada_meses', visible: true }];
+    { name: 'ID', property: 'id', visible: true },
+    { name: 'Nombre', property: 'nombre', visible: true },
+    { name: 'Edad recomendada en meses', property: 'edad_recomendada_meses', visible: true }];
+
+  formCrear = this.fb.nonNullable.group({
+    nombre: ['' as string, [Validators.required, Validators.maxLength(50), Validators.pattern(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ ]{1,50}$/)]],
+    edad_recomendada_meses: [null as number | null, [Validators.required, Validators.min(0), Validators.pattern(/^\d{1,3}$/)]],
+  });
+
+  formActualizar = this.fb.nonNullable.group({
+    id: [null as number | null, Validators.required],
+    nombre: ['' as string, [Validators.required, Validators.maxLength(50), Validators.pattern(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ ]{1,50}$/)]],
+    edad_recomendada_meses: [null as number | null, [Validators.min(0)], Validators.pattern(/^\d{1,3}$/)],
+  });
+
+  formEliminar = this.fb.nonNullable.group({
+    id: [null as number | null, Validators.required],
+  });
+
+  private mensajeDeError(err: HttpErrorResponse, porDefecto: string) {
+    return mensajeError(err, porDefecto)
+  }
+
+  private controlError(error: string, formulario: FormGroup) {
+    const control = formulario.get(error);
+    return erroreshtml(control)
+  }
 
   get visibleColumns(): string[] {
-      return this.columns
-        .filter(column => column.visible)
-        .map(column => column.property!);
-    }
+    return this.columns
+      .filter(column => column.visible)
+      .map(column => column.property!);
+  }
 
-    tipoVacunasFiltradas = computed(() => {
+  tipoVacunasFiltradas = computed(() => {
     const termino = this.filtro().trim().toLowerCase();
     const lista = this.tipovacunas();
 
@@ -64,91 +90,126 @@ export class TipovacunaComponent {
     this.filtro.set(value);
   }
 
-
-  esSupervisor = computed(
-    () => this.auth.perfil()?.rol === Rol.SUPERVISOR
-  );
-  esPersonal = computed(
-    () => this.auth.perfil()?.rol === Rol.PERSONAL_SALUD
-  );
-  esFamiliar = computed(
-    () => this.auth.perfil()?.rol === Rol.FAMILIAR
-  );
+  esSupervisor = computed(() => this.auth.perfil()?.rol === Rol.SUPERVISOR);
+  esPersonal = computed(() => this.auth.perfil()?.rol === Rol.PERSONAL_SALUD);
+  esFamiliar = computed(() => this.auth.perfil()?.rol === Rol.FAMILIAR);
 
   cambiarVista(nuevaVista: 'listar' | 'crear' | 'actualizar' | 'eliminar') {
-    this.error.set(null); // Limpia errores anteriores al cambiar de pestaña
+    this.error.set(null);
+    this.limpiarFormulario()
     this.vista.set(nuevaVista);
     if (nuevaVista === 'listar') {
       this.mostraTipoVacuna();
     }
     if (nuevaVista === 'eliminar') {
       this.mostraTipoVacuna();
-    }   
+    }
     if (nuevaVista === 'actualizar') {
       this.mostraTipoVacuna();
     }
   }
 
-    mostraTipoVacuna() {
-        this.tipovacunaservice.getAll().subscribe({
-        next: (data) =>{ this.tipovacunas.set(data)},
-        error: (err) => {console.error('Error al cargar vacunas:', err)
-          this.error.set('Error al cargar localidades')}
+  cargarTipoVacuna() {
+    const id = this.formActualizar.controls.id.value;
+    if (!id) return;
+
+    this.tipovacunaservice.get(id).subscribe({
+      next: (tp) => {
+        this.tpSeleccionada.set(tp);
+        this.formActualizar.patchValue({
+          id: tp.id,
+          nombre: tp.nombre,
+          edad_recomendada_meses: tp.edad_recomendada_meses,
+        });
+      },
+      error: (err: HttpErrorResponse) => {
+        this.error.set(this.mensajeDeError(err, 'Error al cargar'));
+      }
     });
   }
-  
-  crearTipoVacuna() {
 
-    const payload: TipovacunaCreate = {
-        nombre: this.nombre,
-        edad_recomendada_meses: this.edad_recomendada_meses,
+  mostraTipoVacuna() {
+    this.tipovacunaservice.getAll().subscribe({
+      next: (data) => { this.tipovacunas.set(data) },
+      error: (err) => {
+        console.error('Error al cargar vacunas:', err)
+        this.error.set(this.mensajeDeError(err, 'Error al cargar'))
+      }
+    });
+  }
+
+  crearTipoVacuna() {
+    if (this.formCrear.invalid) {
+      this.formCrear.markAllAsTouched();
+      return;
     }
-    this.tipovacunaservice.create(payload).subscribe({
+
+    const { nombre, edad_recomendada_meses } = this.formCrear.getRawValue()
+    const payload: TipovacunaCreate = {
+      nombre: nombre,
+      edad_recomendada_meses: edad_recomendada_meses!,
+    }
+    this.guardando.set(true)
+    this.tipovacunaservice.create(payload).pipe(finalize(() => this.guardando.set(false))).subscribe({
       next: () => {
-        this.limpiarFormulario();
-        this.cambiarVista('listar'); 
+        this.cambiarVista('listar');
       },
-      error: () => this.error.set('Error al crear la localidad')
+      error: (err: HttpErrorResponse) => this.error.set(this.mensajeDeError(err, 'Error al cargar'))
     });
   }
 
   actualizarTipoVacuna() {
-    if (!this.idSeleccionado) return;
+    if (this.formActualizar.invalid) {
+      this.formActualizar.markAllAsTouched();
+      return;
+    }
 
-    const payload: Partial<TipovacunaCreate> = {};
+    const { id, nombre, edad_recomendada_meses } = this.formActualizar.getRawValue()
+    const original = this.tpSeleccionada()
 
-  if (this.nombre?.trim()) {
-    payload.nombre = this.nombre.trim();
-  }
-  if (this.edad_recomendada_meses > 0 ) {
-    payload.edad_recomendada_meses = this.edad_recomendada_meses;
-  }
+    if (!original || original.id !== id) {
+      this.error.set('Espere a que se cargue la vacuna seleccionada');
+      return;
+    }
+    if (id === original.id && nombre === original.nombre && edad_recomendada_meses === original.edad_recomendada_meses) {
+      this.error.set('No hay cambios para actualizar');
+      return;
+    }
 
-  if (Object.keys(payload).length === 0) return;
-    this.tipovacunaservice.update(this.idSeleccionado, payload).subscribe({
+    const payload: Partial<TipovacunaCreate> = { nombre: nombre, edad_recomendada_meses: edad_recomendada_meses! };
+
+    if (Object.keys(payload).length === 0) return;
+    this.guardando.set(true)
+    this.tipovacunaservice.update(id!, payload).pipe(finalize(() => this.guardando.set(false))).subscribe({
       next: () => {
-        this.limpiarFormulario();
         this.cambiarVista('listar');
       },
-      error: () => this.error.set('Error al actualizar la localidad')
+      error: (err: HttpErrorResponse) => this.error.set(this.mensajeDeError(err, 'Error al cargar'))
     });
   }
 
   eliminarTipoVacuna() {
-    if (!this.idSeleccionado) return;
-    this.tipovacunaservice.delete(this.idSeleccionado).subscribe({
+    if (this.formEliminar.invalid) {
+      this.formEliminar.markAllAsTouched();
+      return;
+    }
+    const { id } = this.formEliminar.getRawValue()
+    this.guardando.set(true)
+
+    this.tipovacunaservice.delete(id!).pipe(finalize(() => this.guardando.set(false))).subscribe({
       next: () => {
-        this.idSeleccionado = null;
         this.cambiarVista('listar');
       },
-      error: () => this.error.set('Error al eliminar la localidad')
+      error: (err) => this.error.set(this.mensajeDeError(err, 'Error al cargar'))
     });
   }
 
   private limpiarFormulario() {
-    this.idSeleccionado = null;
-    this.nombre = '';
-    this.edad_recomendada_meses = 0;
+    this.formActualizar.reset()
+    this.formCrear.reset()
+    this.formEliminar.reset()
+    this.tpSeleccionada.set(null)
   }
+
 
 }

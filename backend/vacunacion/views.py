@@ -9,17 +9,7 @@ from .serializers import *
 #puede ser declarado fuera del viewset pero es necesario llamar esa funcion desde una funcion propia del view definida getqueryset
 class VacunaViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
-        queryset = Vacuna.objects.select_related('tipo_vacuna','personal','nino').all()
-        user = self.request.user
-        if user.rol == Usuario.Rol.SUPERVISOR : 
-            return queryset
-        elif user.rol == Usuario.Rol.FAMILIAR : 
-            return queryset.filter(nino__madre = user.madre)     
-        elif user.rol == Usuario.Rol.PERSONAL_SALUD : 
-            return queryset.filter(nino__localidad=user.personal.localidad)
-        else: 
-            return queryset.none()
-
+        return vacunas_visibles(self.request.user)
     serializer_class = VacunaSerializer
     permission_classes = [(EsFamiliar | EsSupervisor | EsPersonalSalud), PermisosVacuna, EditarVacuna]
 
@@ -41,33 +31,14 @@ class VacunaViewSet(viewsets.ModelViewSet):
 
 class MadreViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
-        queryset = Madre.objects.select_related('localidad').all()
-        user = self.request.user
-        if user.rol == Usuario.Rol.FAMILIAR : 
-            return queryset.filter(id=user.madre.id)     
-        elif user.rol == Usuario.Rol.SUPERVISOR : 
-            return queryset
-        elif user.rol == Usuario.Rol.PERSONAL_SALUD:
-            return queryset.filter(localidad=user.personal.localidad)
-        else:
-            return queryset.none()
+        return(madres_visibles(self.request.user))
     serializer_class = MadreSerializer
     permission_classes = [(EsSupervisor | EsPersonalSalud | EsFamiliar), PermisosMadre]
 
 class NinoViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
-        queryset = Nino.objects.select_related('madre','localidad').all()
-        user = self.request.user
-        if user.rol == Usuario.Rol.SUPERVISOR: 
-            return queryset
-        elif user.rol == Usuario.Rol.PERSONAL_SALUD:
-            return queryset.filter(localidad=user.personal.localidad)
-        elif user.rol == Usuario.Rol.FAMILIAR : 
-            return queryset.filter(madre=user.madre)     
-        else:
-            #return queryset.none()
-            return ninos_visibles(user=user)
+        return(ninos_visibles(self.request.user))
     serializer_class = NinoSerializer
     permission_classes = [(EsFamiliar | EsSupervisor | EsPersonalSalud), PermisosNino] # | es importante para que lo tome como cualquiera
 
@@ -78,6 +49,8 @@ class TipoVacunaViewSet(viewsets.ModelViewSet):
 
 class LocalidadViewSet(viewsets.ModelViewSet):
     queryset = Localidad.objects.all()
+    def get_queryset(self):
+        return localidades_visibles(self.request.user)
     serializer_class = LocalidadSerializer
     permission_classes = [(EsSupervisor | EsPersonalSalud), PermisosLocalidad]
 
@@ -85,3 +58,5 @@ class PersonalSaludViewSet(viewsets.ModelViewSet):
     queryset = PersonalSalud.objects.select_related('localidad').all()
     serializer_class = PersonalSaludSerializer
     permission_classes = [(EsSupervisor | EsPersonalSalud), PermisosPersonal ]
+    def get_queryset(self):
+        return personal_visibles(self.request.user)

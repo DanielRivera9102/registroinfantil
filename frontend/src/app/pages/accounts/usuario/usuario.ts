@@ -1,6 +1,5 @@
-import { Component } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { inject, signal } from '@angular/core';
+import { Component, inject, signal, computed } from '@angular/core';
+import { FormsModule, Validators } from '@angular/forms';
 import { UsuarioService } from '../../../services/accounts/usuario';
 import { UsuarioCreate, UsuarioModel } from '../../../models/usuario';
 import { PersonalsaludService } from '../../../services/vacunacion/personalsalud';
@@ -19,10 +18,12 @@ import { FuryCardModule } from '../../../shared/fury/card';
 import { MatDivider } from '@angular/material/divider';
 import { FuryListModule } from '../../../shared/fury/list';
 import { ListColumn } from '../../../shared/fury/list';
-import { computed } from '@angular/core';
+import { erroreshtml } from '../../../shared/errores/erroreshtml';
+import { mensajeError } from '../../../shared/errores/errorerhttp';
+import { FormBuilder } from '@angular/forms';
 
 @Component({
-  standalone : true,
+  standalone: true,
   imports: [FormsModule, MatCheckboxModule, MatSelectModule, MatTableModule, MatDivider,
     MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, FormsModule, FuryCardModule, FuryListModule
   ],
@@ -35,37 +36,59 @@ export class UsuarioComponent {
   private UsuarioService = inject(UsuarioService)
   private PersonalService = inject(PersonalsaludService)
   private MadreService = inject(MadreService)
+  private fb = inject(FormBuilder)
+
   usuarios = signal<UsuarioModel[]>([]);
   madres = signal<MadreModel[]>([]);
   personales = signal<PersonalsaludModel[]>([]);
   error = signal<string | null>(null);
   vista = signal<'listar' | 'crear' | 'actualizar' | 'eliminar'>('listar');
+  guardando = signal(false)
+  usuarioSeleccionado = signal<UsuarioModel | null>(null);
+  rol: Rol = Rol.FAMILIAR
+
   idSeleccionado: number | null = null;
   username = ''
   madre: number | null = null;
-  personal:  number | null = null;
-  is_active = true 
-  rol : Rol = Rol.FAMILIAR
+  personal: number | null = null;
+  is_active = true
   password = ""
-  usuarioSeleccionado = signal<UsuarioModel | null> (null);
+
   filtro = signal('');
   columns: ListColumn[] = [
-  { name: 'ID', property: 'id', visible: true },
-  { name: 'Usuario', property: 'usuario', visible: true },
-  { name: 'Rol', property: 'rol', visible: true },
-  { name: 'Personal', property: 'nombre del personal', visible: true },
-  { name: 'Madre', property: 'nombre de la madre', visible: true },
-  { name: 'Activo', property: 'usuario activo', visible: true },
-  { name: 'Fecha de creación', property: 'fecha de creacion', visible: true }];
+    { name: 'ID', property: 'id', visible: true },
+    { name: 'Usuario', property: 'usuario', visible: true },
+    { name: 'Rol', property: 'rol', visible: true },
+    { name: 'Personal', property: 'nombre del personal', visible: true },
+    { name: 'Madre', property: 'nombre de la madre', visible: true },
+    { name: 'Activo', property: 'usuario activo', visible: true },
+    { name: 'Fecha de creación', property: 'fecha de creacion', visible: true }];
+
+  formCrer = this.fb.nonNullable.group({
+    nombre: [null as string | null, [Validators.required, Validators.maxLength(70), Validators.pattern(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ]{1,70}$/)]],
+    contrasena: [null as string | null, [Validators.required, Validators.maxLength(50), Validators.minLength(4),
+    Validators.pattern(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ]{1,70}$/)]],
+    personal: [null as number | null, []],
+    madre: [null as number | null, []],
+    rol: [null as Rol | null, [Validators.required, Validators.maxLength(30),]]
+  })
+
+  formActualizar = this.fb.nonNullable.group({
+    id: [null as number | null, [Validators.required]],
+    nombre: [null as string | null, [Validators.maxLength(70), Validators.pattern(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ]{1,70}$/)]],
+    contrasena: [null as string | null, [Validators.maxLength(50), Validators.minLength(4), Validators.pattern(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ]{1,70}$/)]],
+    rol: [null as Rol | null, [Validators.maxLength(30),]],
+    activo: [null as boolean | null, []]
+  })
 
   get visibleColumns(): string[] {
-      return this.columns
-        .filter(column => column.visible)
-        .map(column => column.property!);
-    }
+    return this.columns
+      .filter(column => column.visible)
+      .map(column => column.property!);
+  }
 
   cambiarVista(nuevaVista: 'listar' | 'crear' | 'actualizar' | 'eliminar') {
-    this.error.set(null); 
+    this.error.set(null);
     this.vista.set(nuevaVista);
     if (nuevaVista === 'listar') {
       this.mostrarUsuario()
@@ -73,12 +96,12 @@ export class UsuarioComponent {
     if (nuevaVista === 'eliminar') {
       this.mostrarUsuario()
     }
-    if (nuevaVista === 'crear' ) {
+    if (nuevaVista === 'crear') {
       this.mostrarUsuario()
       this.mostrarPersonal()
       this.mostrarMadres()
     }
-      if (nuevaVista === 'actualizar' ) {
+    if (nuevaVista === 'actualizar') {
       this.mostrarUsuario()
       this.mostrarPersonal()
       this.mostrarMadres()
@@ -106,24 +129,24 @@ export class UsuarioComponent {
     this.filtro.set(value);
   }
 
-  mostrarUsuario(){
+  mostrarUsuario() {
     this.UsuarioService.getAll().subscribe({
-      next:(data) =>{this.usuarios.set(data)},
-      error: (err) => {this.error.set(JSON.stringify(err.error))}
+      next: (data) => { this.usuarios.set(data) },
+      error: (err) => { this.error.set(JSON.stringify(err.error)) }
     })
   }
 
-  mostrarPersonal(){
+  mostrarPersonal() {
     this.PersonalService.getAll().subscribe({
-      next:(data) =>{this.personales.set(data)},
-      error: (err) => {this.error.set(JSON.stringify(err.error))}
+      next: (data) => { this.personales.set(data) },
+      error: (err) => { this.error.set(JSON.stringify(err.error)) }
     })
   }
 
-  mostrarMadres(){
+  mostrarMadres() {
     this.MadreService.getAll().subscribe({
-      next:(data) =>{this.madres.set(data)},
-      error: (err) => {this.error.set(JSON.stringify(err.error))}
+      next: (data) => { this.madres.set(data) },
+      error: (err) => { this.error.set(JSON.stringify(err.error)) }
     })
   }
 
@@ -148,75 +171,80 @@ export class UsuarioComponent {
     });
   }
 
-  crearUsuario(){
-      const payload : UsuarioCreate = {
-        username : this.username,
-        password : this.password,
-        is_active : true,
-        rol : this.rol
-      }
-    if(this.madre && this.personal === null){
+  crearUsuario() {
+    const payload: UsuarioCreate = {
+      username: this.username,
+      password: this.password,
+      is_active: true,
+      rol: this.rol
+    }
+    if (this.madre && this.personal === null) {
       payload.madre = this.madre
-    } 
-    if(this.personal && this.madre === null){
+    }
+    if (this.personal && this.madre === null) {
       payload.personal = this.personal
-    } 
+    }
     this.UsuarioService.create(payload).subscribe({
-      next:() =>{this.cambiarVista('listar')
+      next: () => {
+        this.cambiarVista('listar')
         this.limpiarFormulario()
       },
-      error: (err) => {this.error.set(JSON.stringify(err.error))}
+      error: (err) => { this.error.set(JSON.stringify(err.error)) }
     })
   }
 
-  actualizarUsuario(){
+  actualizarUsuario() {
     const user = this.usuarioSeleccionado();
     if (!this.idSeleccionado || !user) return;
-      const payload : Partial<UsuarioCreate> = {
-      }
-    
-    if(this.username?.trim() && this.username.trim() !== user?.username){
+    const payload: Partial<UsuarioCreate> = {
+    }
+
+    if (this.username?.trim() && this.username.trim() !== user?.username) {
       payload.username = this.username.trim()
-    } 
-    if(this.password?.trim()){
-      payload.password = this.password.trim()
-    } 
-    if(this.rol === Rol.FAMILIAR && this.madre !== user?.madre){
+    }
+    if (this.password) {
+      payload.password = this.password
+    }
+    if (this.rol === Rol.FAMILIAR && this.madre !== user?.madre) {
       payload.madre = this.madre
       payload.personal = null
-    } 
-    if((this.rol === Rol.PERSONAL_SALUD || this.rol === Rol.SUPERVISOR) && this.personal !== user?.personal){
+    }
+    if ((this.rol === Rol.PERSONAL_SALUD || this.rol === Rol.SUPERVISOR) && this.personal !== user?.personal) {
       payload.personal = this.personal
       payload.madre = null
-    } 
-    if(this.is_active !== user?.is_active){
+    }
+    if (this.is_active !== user?.is_active) {
       payload.is_active = this.is_active
     }
-    if(this.rol !== user?.rol){
+    if (this.rol !== user?.rol) {
       payload.rol = this.rol
     }
     if (Object.keys(payload).length === 0) {
-        this.cambiarVista('listar');
-        return;
-      }
+      this.cambiarVista('listar');
+      return;
+    }
 
     this.UsuarioService.update(this.idSeleccionado, payload).subscribe({
-      next:() =>{this.cambiarVista('listar')
+      next: () => {
+        this.cambiarVista('listar')
         this.limpiarFormulario()
       },
-      error: (err) => {    console.log(err);
-    console.log(err.error);
-    this.error.set(JSON.stringify(err.error))}
+      error: (err) => {
+        console.log(err);
+        console.log(err.error);
+        this.error.set(JSON.stringify(err.error))
+      }
     })
   }
 
-  eliminarUsuario(){
-    if(!this.idSeleccionado) return
+  eliminarUsuario() {
+    if (!this.idSeleccionado) return
     this.UsuarioService.delete(this.idSeleccionado).subscribe({
-      next:() =>{this.cambiarVista('listar')
+      next: () => {
+        this.cambiarVista('listar')
         this.limpiarFormulario()
       },
-      error: (err) => {this.error.set(JSON.stringify(err.error))}
+      error: (err) => { this.error.set(JSON.stringify(err.error)) }
     })
   }
 
