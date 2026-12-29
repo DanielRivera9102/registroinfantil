@@ -45,14 +45,14 @@ class NinoViewSet(viewsets.ModelViewSet):
 class TipoVacunaViewSet(viewsets.ModelViewSet):
     queryset = TipoVacuna.objects.all()
     serializer_class = TipoVacunaSerializer
-    permission_classes = [(EsSupervisor | EsPersonalSalud), PermisosTipoVacuna]
+    permission_classes = [(EsSupervisor | EsPersonalSalud | EsFamiliar), PermisosTipoVacuna]
 
 class LocalidadViewSet(viewsets.ModelViewSet):
     queryset = Localidad.objects.all()
     def get_queryset(self):
         return localidades_visibles(self.request.user)
     serializer_class = LocalidadSerializer
-    permission_classes = [(EsSupervisor | EsPersonalSalud), PermisosLocalidad]
+    permission_classes = [(EsSupervisor | EsPersonalSalud | EsFamiliar), PermisosLocalidad]
 
 class PersonalSaludViewSet(viewsets.ModelViewSet):
     queryset = PersonalSalud.objects.select_related('localidad').all()

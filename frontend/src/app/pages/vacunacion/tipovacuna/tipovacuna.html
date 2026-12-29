@@ -7,7 +7,7 @@
 }
 
 <div class="acciones">
-  @if (esPersonal() || esSupervisor()) {
+  @if (esPersonal() || esSupervisor() || esFamiliar()) {
   <button mat-stroked-button type="button" (click)="cambiarVista('listar')">
     Mostrar tipos de vacuna
   </button>

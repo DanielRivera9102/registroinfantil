@@ -66,3 +66,19 @@ class EditarVacuna(BasePermission):
             return(user.personal == obj.personal)
         else:
             return True
+
+class PermisosCita(BasePermission):
+    def has_permission(self, request, view):
+        user = request.user 
+        if view.action in ['list', 'retrieve']: 
+            return True
+        else: 
+            return user.rol in [Usuario.Rol.SUPERVISOR, Usuario.Rol.PERSONAL_SALUD] 
+
+class EditarCita(BasePermission):
+    def has_object_permission(self, request, view, obj):
+        user = request.user
+        if user.rol == Usuario.Rol.PERSONAL_SALUD and view.action in ['update','partial_update']:
+            return(user.personal == obj.personal)
+        else:
+            return True

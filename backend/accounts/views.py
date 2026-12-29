@@ -9,7 +9,7 @@ from .serializers import UsuarioSerializer, MeSerializer
 
 class MeView(generics.RetrieveAPIView):
     serializer_class = MeSerializer
-    permission_classes = [EsSupervisor | EsFamiliar | EsPersonalSalud, IsAdminUser]
+    permission_classes = [EsSupervisor | EsFamiliar | EsPersonalSalud]
     
     def get_object(self):
         return self.request.user

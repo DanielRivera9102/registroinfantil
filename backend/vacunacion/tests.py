@@ -1536,11 +1536,11 @@ class TipoVacunaTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(response.data), TipoVacuna.objects.count())
 
-    def test_familiar_no_puede_listar_tipos_de_vacuna(self):
+    def test_familiar_puede_listar_tipos_de_vacuna(self):
         self.client.force_authenticate(user=self.usuario_familiar)
         response = self.client.get('/api/tipovacunas/', format='json')
 
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
 
     def test_supervisor_puede_crear_tipo_de_vacuna(self):
         self.client.force_authenticate(user=self.supervisor)
